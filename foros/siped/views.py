@@ -26,6 +26,8 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
 from . import gestor_almacenamiento
@@ -484,9 +486,14 @@ def sincronizar(request):
         usuario_asignado=usuario,
         origen="PUBLICO",
     ).exists()
-    expedientes_disponibles = Expediente.objects.filter(
-        usuario_asignado=usuario,
-    ).values()
+    expedientes_disponibles = (
+        Expediente.objects.filter(
+            usuario_asignado=usuario,
+            origen="PRIVADO",
+        )
+        .order_by(F("fecha_ult_mov").desc(nulls_last=True))
+        .only("numero_expediente", "caratula", "dependencia", "fecha_ult_mov")
+    )
 
     # R1: usar constante de módulo en lugar del dict local
     estados_tareas = {}
@@ -501,6 +508,9 @@ def sincronizar(request):
     form_busqueda = BusquedaAvanzadaForm()
     form_individual = SincronizacionIndividualForm(usuario=usuario)
     form_publica = DescargaPublicaForm(usuario=usuario)
+    existe_descarga_publica = form_publica.fields[
+        "link_detalle_seleccionado"
+    ].queryset.exists()
 
     context = {
         "tab_activa": "sincronizacion",
@@ -509,6 +519,7 @@ def sincronizar(request):
         "total_maestro": total_maestro,
         "existe_movimientos": existe_movimientos,
         "existe_publico_csv": existe_publico_csv,
+        "existe_descarga_publica": existe_descarga_publica,
         "lista_busquedas": lista_busquedas,
         "estados_tareas": estados_tareas,
         "username": usuario,
@@ -732,16 +743,31 @@ def iniciar_descarga_publico(request):
 @siped_login_required
 def opciones_busqueda_avanzada(request):
     usuario = request.session.get("siped_username")
-    expedientes = Expediente.objects.filter(
-        usuario_asignado=usuario,
-        origen__in=["PUBLICO", "BUSQUEDA_AVANZADA"],
-    ).order_by(F("fecha_ult_mov").desc(nulls_last=True))
+    expedientes = list(
+        Expediente.objects.filter(
+            usuario_asignado=usuario,
+            origen__in=["PUBLICO", "BUSQUEDA_AVANZADA"],
+        ).order_by(F("fecha_ult_mov").desc(nulls_last=True)),
+    )
 
-    opciones = ['<option value="">Seleccione un expediente...</option>']
-    for exp in expedientes:
-        val = exp.link_detalle
-        text = f"{exp.numero_expediente} - {exp.caratula}"
-        opciones.append(f'<option value="{val}">{text}</option>')
+    opciones = [
+        '<option value="">Elegí un expediente...</option>',
+        *(
+            format_html(
+                '<option value="{}">{} - {}</option>',
+                exp.link_detalle,
+                exp.numero_expediente,
+                exp.caratula,
+            )
+            for exp in expedientes
+        ),
+    ]
+    boton_oob = format_html(
+        '<button id="btn-descargar-pdf-publico" class="btn btn-outline-primary"'
+        ' type="submit" hx-swap-oob="outerHTML"{}>Descargar PDFs</button>',
+        mark_safe(" disabled") if not expedientes else "",
+    )
+    opciones.append(boton_oob)
 
     return HttpResponse("\n".join(opciones))
 
@@ -754,9 +780,32 @@ def resetear_estado(request, nombre_fase):
 
     gestor_tareas.resetear_id_tarea(usuario, nombre_real)
 
-    # Devolver el div del estado vacío con el mismo id para que HTMX
-    # lo reemplace y el aviso desaparezca visualmente sin recargar la página
-    return HttpResponse(f'<div id="estado_{nombre_fase}"></div>')
+    return render(
+        request,
+        "siped/_fragmento_estado.html",
+        {
+            "id_fase": nombre_fase,
+            "estado": {"estado": "IDLE", "resultado": "En espera"},
+        },
+    )
+
+
+@require_POST
+@siped_login_required
+def cancelar_tarea(request, nombre_fase):
+    usuario = request.session.get("siped_username")
+    nombre_real = MAPA_FASES.get(nombre_fase, nombre_fase)
+
+    gestor_tareas.cancelar_tarea(usuario, nombre_real)
+
+    return render(
+        request,
+        "siped/_fragmento_estado.html",
+        {
+            "id_fase": nombre_fase,
+            "estado": {"estado": "REVOKED", "resultado": "Cancelado por el usuario."},
+        },
+    )
 
 
 @siped_login_required

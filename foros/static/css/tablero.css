@@ -172,8 +172,12 @@
 .celda-estado-badge {
   font-size: 0.75rem;
   font-weight: 500;
-  opacity: 0.85;
+  opacity: 0.92;
   white-space: nowrap;
+}
+
+.celda-descripcion {
+  opacity: 0.92;
 }
 
 .celda-mover-btn {
@@ -192,15 +196,20 @@
   opacity: 1;
 }
 
+.celda-mover-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
 @media (pointer: coarse) {
   .celda-mover-btn {
-    min-width: 2.25rem;
-    min-height: 2.25rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
   }
 }
 
 .celda-fecha {
   font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
-  opacity: 0.85;
+  opacity: 0.92;
 }

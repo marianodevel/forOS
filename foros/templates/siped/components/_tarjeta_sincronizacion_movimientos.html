@@ -5,6 +5,12 @@
   <div class="card-body">
     <p class="small text-muted mb-3">Descarga los movimientos nuevos de todos los expedientes privados registrados.</p>
 
+    {% if not existe_maestro %}
+      <p class="small text-muted mb-2">
+        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Disponible después de completar el paso 1 (Sincronización de expedientes).
+      </p>
+    {% endif %}
+
     <div class="mb-3">
       {% include 'siped/_fragmento_estado.html' with id_fase='fase_2' estado=estados_tareas.fase_2 %}
     </div>
@@ -15,16 +21,18 @@
           aria-labelledby="titulo-sync-movimientos">
       {% csrf_token %}
       <div class="d-grid gap-2 mb-3">
-        <button type="submit" class="btn btn-primary btn-sm" {% if not existe_maestro %}disabled{% endif %}>
+        <button type="submit"
+                class="btn {% if existe_maestro %}btn-primary{% else %}btn-outline-secondary{% endif %} btn-sm"
+                {% if not existe_maestro %}disabled{% endif %}>
           <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i> Actualizar todos los expedientes
         </button>
 
         {% if existe_maestro %}
-          <a href="{% url 'siped:exportar_movimientos_todos' %}" class="btn btn-outline-success btn-sm">
+          <a href="{% url 'siped:exportar_movimientos_todos' %}" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i> Descargar historial completo (CSV)
           </a>
         {% else %}
-          <a class="btn btn-outline-success btn-sm disabled" aria-disabled="true" tabindex="-1">
+          <a class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true" tabindex="-1">
             <i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i> Descargar historial completo (CSV)
           </a>
         {% endif %}
@@ -32,30 +40,96 @@
     </form>
 
     <hr />
-    <label for="select_csv_individual" class="form-label small fw-bold mb-2">
+    <h3 id="titulo-csv-individual" class="small fw-bold mb-2">
       Descargar Historial Individual (CSV)
-    </label>
-    <div class="input-group input-group-sm mb-2">
-      <select class="form-select border-success"
-              id="select_csv_individual"
-              aria-describedby="error-csv-individual"
-              {% if not existe_maestro %}disabled{% endif %}>
-        <option value="" disabled selected>-- Seleccione un Expediente --</option>
-        {% for exp in expedientes_disponibles %}
-          <option value="{{ exp.numero_expediente }}">
-            {{ exp.numero_expediente }} - {{ exp.caratula|truncatechars:45 }}
-          </option>
-        {% endfor %}
-      </select>
-      <button class="btn btn-success"
-              type="button"
-              id="btn-exportar-csv-individual"
-              data-export-url="{% url 'siped:exportar_movimientos_individual' %}"
-              {% if not existe_maestro %}disabled{% endif %}
-              title="Descargar CSV del Expediente">
-        <i class="bi bi-download" aria-hidden="true"></i> CSV
-      </button>
+    </h3>
+    <div class="siped-combobox-wrapper mb-2"
+         data-buscador-expediente="select_csv_individual">
+      <search class="siped-combobox" data-combobox-ui hidden>
+        <label for="buscar-expediente-csv" class="form-label small text-body-secondary mb-1">
+          Buscar expediente privado
+        </label>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text" aria-hidden="true">
+            <i class="bi bi-search"></i>
+          </span>
+          <input type="search"
+                 id="buscar-expediente-csv"
+                 class="form-control"
+                 role="combobox"
+                 aria-autocomplete="list"
+                 aria-expanded="false"
+                 aria-controls="lista-expedientes-csv"
+                 aria-describedby="estado-busqueda-csv error-csv-individual"
+                 placeholder="Número, carátula o dependencia..."
+                 autocomplete="off"
+                 autocorrect="off"
+                 autocapitalize="none"
+                 spellcheck="false"
+                 enterkeyhint="search"
+                 {% if not existe_maestro %}disabled{% endif %} />
+          <button type="button"
+                  data-combobox-limpiar
+                  class="btn btn-outline-secondary"
+                  aria-label="Limpiar búsqueda"
+                  hidden>
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+          <button class="btn btn-outline-secondary"
+                  type="button"
+                  id="btn-exportar-csv-individual"
+                  data-export-url="{% url 'siped:exportar_movimientos_individual' %}"
+                  {% if not existe_maestro %}disabled{% endif %}
+                  title="Descargar CSV del Expediente">
+            <i class="bi bi-download me-1" aria-hidden="true"></i> CSV
+          </button>
+        </div>
+        <ul id="lista-expedientes-csv"
+            class="list-group siped-combobox-lista shadow-sm"
+            role="listbox"
+            aria-label="Expedientes privados coincidentes"
+            hidden></ul>
+        <p id="estado-busqueda-csv"
+           data-combobox-estado
+           class="small text-body-secondary mb-0 mt-1"
+           role="status"
+           aria-live="polite"></p>
+      </search>
+
+      <div class="input-group input-group-sm" data-combobox-fallback>
+        <label for="select_csv_individual" class="visually-hidden">
+          Expediente para descargar historial CSV
+        </label>
+        <select class="form-select"
+                id="select_csv_individual"
+                aria-describedby="error-csv-individual"
+                {% if not existe_maestro %}disabled{% endif %}>
+          <option value="" disabled selected>-- Elegí un expediente --</option>
+          {% for exp in expedientes_disponibles %}
+            <option value="{{ exp.numero_expediente }}"
+                    data-numero="{{ exp.numero_expediente }}"
+                    data-caratula="{{ exp.caratula|default:'' }}"
+                    data-dependencia="{{ exp.dependencia|default:'' }}"
+                    data-fecha="{{ exp.fecha_ult_mov|date:'d/m/Y' }}">
+              {{ exp.numero_expediente }} - {{ exp.caratula|truncatechars:45 }}
+            </option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-outline-secondary"
+                type="button"
+                id="btn-exportar-csv-individual-fallback"
+                data-combobox-fallback-submit
+                data-export-url="{% url 'siped:exportar_movimientos_individual' %}"
+                {% if not existe_maestro %}disabled{% endif %}
+                title="Descargar CSV del Expediente">
+          <i class="bi bi-download" aria-hidden="true"></i> CSV
+        </button>
+      </div>
+      <p id="error-csv-individual"
+         data-combobox-error
+         class="text-danger small mb-0 mt-1"
+         role="alert"
+         hidden></p>
     </div>
-    <p id="error-csv-individual" class="text-danger small mb-0" role="alert" hidden></p>
   </div>
 </section>

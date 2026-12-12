@@ -2,7 +2,9 @@
 name: foros
 description: Sistema de gestión de estudios jurídicos Open Source
 colors:
-  primary: "#5e81ac"
+  primary: "#4c6d96"
+  primary-hover: "#3d5a7e"
+  primary-accent: "#5e81ac"
   primary-dark: "#88c0d0"
   navbar-dark: "#2e3440"
   navbar-dark-mode: "#242933"
@@ -29,7 +31,27 @@ colors:
   state-waiting-bg: "#eff4f9"
   state-archived: "#4c566a"
   state-archived-bg: "#e5e9f0"
+  state-warning-bg: "#fdf3d7"
+  state-warning-text: "#5c4510"
+  state-warning-border: "#dec37a"
+  novedad-bg: "#fdf8ec"
+  novedad-border: "#e6d4a5"
+  dark-state-warning-bg: "#463d2d"
+  dark-state-warning-text: "#f4e2b8"
+  dark-state-warning-border: "#9e8453"
+  dark-novedad-bg: "#42392b"
+  dark-novedad-border: "#8f7748"
 typography:
+  display:
+    fontFamily: "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.25
+  list:
+    fontFamily: "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.5
   body:
     fontFamily: "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: "1rem"
@@ -83,7 +105,7 @@ La interfaz de **foros** está diseñada para operación diaria intensa en estud
 Paleta **Nord** completa con soporte dual **Nord Light (Snow Storm)** y **Nord Dark (Polar Night + Frost + Aurora)**. El tema sigue la preferencia del sistema (`prefers-color-scheme`) por defecto y ofrece un selector de dos estados en la barra de navegación (`#btnTemaForos`) que sincroniza `<meta name="color-scheme">`, `data-bs-theme` en `<html>` y `localStorage["color-scheme"]` (sin FOUC gracias a un script inline síncrono en `<head>`).
 
 ### Nord Light (Snow Storm)
-- **Frost Azul (`--nord10` / `#5e81ac`)**: Acción primaria, selección activa en listas e índices.
+- **Frost Azul (`#4c6d96` texto/primario, `--nord10` / `#5e81ac` bordes y acentos gráficos)**: `#4c6d96` garantiza contraste WCAG AA ≥ 4.5:1 en botones, enlaces y texto pequeño sobre fondos claros; `--nord10` (`#5e81ac`) se reserva para bordes y detalles gráficos ≥ 3:1.
 - **Papel Base (`#ffffff`)**: Superficie principal de lectura, paneles y modales.
 - **Canvas (`--nord6` / `#eceff4`)**: Fondo general del documento.
 - **Superficie Auxiliar (`--nord5` / `#e5e9f0`)**: Cabeceras de panel, encabezados de tabla e índice lateral.

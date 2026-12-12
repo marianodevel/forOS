@@ -59,10 +59,6 @@
       <p class="error-campo" id="error-password">{{ form.password.errors.0 }}</p>
     {% endif %}
 
-    {% if form.non_field_errors %}
-      <p class="error-campo" role="alert">{{ form.non_field_errors.0 }}</p>
-    {% endif %}
-
     <button type="submit" class="btn btn-primario btn-ancho" id="btn-ingresar">
       Iniciar sesión
     </button>

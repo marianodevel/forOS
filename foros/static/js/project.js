@@ -2,6 +2,14 @@
 (function () {
   "use strict";
 
+  window.forosNormalizarTexto = function (texto) {
+    return (texto || "")
+      .toString()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  };
+
   function obtenerCsrfToken() {
     const cookieToken = document.cookie
       .split("; ")
@@ -22,14 +30,20 @@
   });
 
   const errorBanner = document.getElementById("foros-htmx-error");
+  const errorBannerTexto = document.getElementById("foros-htmx-error-texto");
+  const errorBannerCerrar = document.getElementById("foros-htmx-error-cerrar");
 
   function ocultarErrorHtmx() {
     if (errorBanner) {
       errorBanner.classList.add("d-none");
-      errorBanner.textContent = "";
+    }
+    if (errorBannerTexto) {
+      errorBannerTexto.textContent = "";
     }
     document.querySelectorAll(".modal-htmx-error").forEach((el) => el.remove());
   }
+
+  errorBannerCerrar?.addEventListener("click", ocultarErrorHtmx);
 
   function mostrarErrorHtmx(mensaje) {
     const modalBody = document.querySelector(".modal.show .modal-body");
@@ -45,8 +59,29 @@
       return;
     }
     if (!errorBanner) return;
-    errorBanner.textContent = mensaje;
+    if (errorBannerTexto) {
+      errorBannerTexto.textContent = mensaje;
+    } else {
+      errorBanner.textContent = mensaje;
+    }
     errorBanner.classList.remove("d-none");
+    const rect = errorBanner.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight) {
+      errorBanner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  function mensajeErrorHtmxPorEstado(status) {
+    if (status === 400) {
+      return "Los datos enviados no son válidos. Revisá el formulario e intentá nuevamente.";
+    }
+    if (status === 401 || status === 403) {
+      return "Tu sesión expiró o no tenés permiso para esta acción. Recargá la página para volver a ingresar.";
+    }
+    if (status === 404) {
+      return "El registro solicitado ya no existe o fue eliminado.";
+    }
+    return "No se pudo completar la operación en el servidor. Intentá nuevamente en unos segundos.";
   }
 
   document.addEventListener("hidden.bs.modal", (event) => {
@@ -54,10 +89,9 @@
   });
 
   document.addEventListener("htmx:beforeRequest", ocultarErrorHtmx);
-  document.addEventListener("htmx:responseError", () => {
-    mostrarErrorHtmx(
-      "No se pudo completar la operación en el servidor. Intentá nuevamente en unos segundos.",
-    );
+  document.addEventListener("htmx:responseError", (event) => {
+    const status = event.detail?.xhr?.status || 0;
+    mostrarErrorHtmx(mensajeErrorHtmxPorEstado(status));
   });
   document.addEventListener("htmx:sendError", () => {
     mostrarErrorHtmx(
@@ -85,14 +119,22 @@
   document.addEventListener("htmx:afterSettle", sincronizarCalendarioConDia);
 
   const confirmDialog = document.getElementById("foros-confirm-dialog");
+  const confirmTitulo = document.getElementById("foros-confirm-titulo");
   const confirmMensaje = document.getElementById("foros-confirm-mensaje");
+  const confirmCta = document.getElementById("foros-confirm-cta");
 
-  function pedirConfirmacionNativa(texto, onConfirmar) {
+  function pedirConfirmacionNativa(texto, onConfirmar, opciones = {}) {
     if (
       confirmDialog &&
       confirmMensaje &&
       typeof confirmDialog.showModal === "function"
     ) {
+      if (confirmTitulo) {
+        confirmTitulo.textContent = opciones.titulo || "Confirmar acción";
+      }
+      if (confirmCta) {
+        confirmCta.textContent = opciones.cta || "Confirmar";
+      }
       confirmMensaje.textContent = texto;
       confirmDialog.returnValue = "cancelar";
       confirmDialog.showModal();
@@ -115,9 +157,17 @@
   document.addEventListener("htmx:confirm", (event) => {
     if (!event.detail.question) return;
     event.preventDefault();
-    pedirConfirmacionNativa(event.detail.question, () => {
-      event.detail.issueRequest(true);
-    });
+    const el = event.detail.elt;
+    pedirConfirmacionNativa(
+      event.detail.question,
+      () => {
+        event.detail.issueRequest(true);
+      },
+      {
+        titulo: el?.dataset?.confirmarTitulo,
+        cta: el?.dataset?.confirmarCta,
+      },
+    );
   });
 
   document.addEventListener("submit", (event) => {
@@ -129,10 +179,17 @@
     }
     event.preventDefault();
     const texto = form.dataset.confirmar || "¿Confirmar esta acción?";
-    pedirConfirmacionNativa(texto, () => {
-      form.dataset.confirmado = "1";
-      form.submit();
-    });
+    pedirConfirmacionNativa(
+      texto,
+      () => {
+        form.dataset.confirmado = "1";
+        form.submit();
+      },
+      {
+        titulo: form.dataset.confirmarTitulo,
+        cta: form.dataset.confirmarCta,
+      },
+    );
   });
 
   const CLAVE_TEMA = "color-scheme";

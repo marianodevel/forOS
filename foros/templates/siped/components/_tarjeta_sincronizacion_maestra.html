@@ -16,12 +16,12 @@
           aria-labelledby="titulo-sync-maestra">
       {% csrf_token %}
       <div class="d-grid gap-2">
-        <button type="submit" class="btn btn-primary btn-sm">
+        <button type="submit" class="btn {% if existe_maestro %}btn-outline-primary{% else %}btn-primary{% endif %} btn-sm">
           <i class="bi bi-cloud-download me-1" aria-hidden="true"></i> Iniciar sincronización maestra
         </button>
 
         {% if total_maestro > 0 %}
-          <a href="{% url 'siped:exportar_maestro' %}" class="btn btn-outline-success btn-sm">
+          <a href="{% url 'siped:exportar_maestro' %}" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i> Descargar lista completa (CSV)
           </a>
         {% endif %}

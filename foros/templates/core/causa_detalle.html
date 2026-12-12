@@ -157,7 +157,13 @@
               aria-controls="tab-pendientes"
               aria-selected="false">
         <i class="bi bi-kanban me-1" aria-hidden="true"></i>Pendientes
-        <span class="badge rounded-pill {% if pendientes_activos_count %}badge-pendientes-nord{% else %}bg-body-secondary text-body border{% endif %} ms-1 tabular-nums">{{ pendientes|length }}</span>
+        {% if pendientes_activos_count %}
+          <span class="badge rounded-pill badge-pendientes-nord ms-1 tabular-nums"
+                title="{{ pendientes_activos_count }} pendiente{{ pendientes_activos_count|pluralize:'s' }} activo{{ pendientes_activos_count|pluralize:'s' }} ({{ pendientes|length }} en total)"
+                aria-label="{{ pendientes_activos_count }} pendiente{{ pendientes_activos_count|pluralize:'s' }} activo{{ pendientes_activos_count|pluralize:'s' }}">{{ pendientes_activos_count }}</span>
+        {% else %}
+          <span class="badge rounded-pill bg-body-secondary text-body border ms-1 tabular-nums">{{ pendientes|length }}</span>
+        {% endif %}
       </button>
     </li>
     <li class="nav-item" role="presentation">
@@ -298,7 +304,7 @@
             <li class="list-group-item d-flex flex-wrap justify-content-between align-items-start gap-2">
               <div class="min-w-0">
                 <div class="d-flex align-items-center gap-2">
-                  <span class="badge {% if pendiente.color == 'rojo' %}badge-pendientes-nord{% else %}bg-body-secondary text-body border{% endif %}">
+                  <span class="badge {% if pendiente.color == 'rojo' %}badge-pendientes-nord{% elif pendiente.color == 'verde' %}badge-nord-exito{% elif pendiente.color == 'azul' %}badge-nord-info{% else %}bg-body-secondary text-body border{% endif %}">
                     {{ pendiente.get_color_display }}
                   </span>
                   <span class="fw-medium">{{ pendiente.titulo }}</span>
@@ -450,12 +456,15 @@
       // Filtro instantáneo de movimientos
       const filtroMov = document.getElementById("filtroMovimientos");
       const sinMovFiltro = document.getElementById("sinMovimientosFiltro");
+      const normalizar =
+        window.forosNormalizarTexto ||
+        ((t) => (t || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
       if (filtroMov) {
         filtroMov.addEventListener("input", () => {
-          const q = filtroMov.value.trim().toLowerCase();
+          const q = normalizar(filtroMov.value.trim());
           let visibles = 0;
           document.querySelectorAll("#listaMovimientos .movimiento-item").forEach((item) => {
-            const texto = item.getAttribute("data-search") || "";
+            const texto = normalizar(item.getAttribute("data-search") || "");
             const mostrar = !q || texto.includes(q);
             item.classList.toggle("d-none", !mostrar);
             if (mostrar) visibles += 1;

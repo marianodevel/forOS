@@ -41,7 +41,11 @@
         </div>
         <div class="col-md-3 col-sm-6">
           <div class="causa-meta-label">Estado</div>
-          <div class="causa-meta-value">{{ evento.get_estado_display }}</div>
+          <div class="causa-meta-value">
+            <span class="badge {% if evento.estado == 'pendiente' %}badge-nord-aviso{% elif evento.estado == 'cumplido' %}badge-nord-exito{% else %}bg-body-secondary text-body-secondary border{% endif %}">
+              {{ evento.get_estado_display }}
+            </span>
+          </div>
         </div>
         <div class="col-md-6">
           <div class="causa-meta-label">Inicio</div>

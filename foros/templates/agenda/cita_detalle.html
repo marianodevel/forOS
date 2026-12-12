@@ -45,7 +45,11 @@
         </div>
         <div class="col-md-4 col-sm-6">
           <div class="causa-meta-label">Estado</div>
-          <div class="causa-meta-value">{{ cita.get_estado_display }}</div>
+          <div class="causa-meta-value">
+            <span class="badge {% if cita.estado == 'pendiente' %}badge-nord-aviso{% elif cita.estado == 'cumplido' %}badge-nord-exito{% else %}bg-body-secondary text-body-secondary border{% endif %}">
+              {{ cita.get_estado_display }}
+            </span>
+          </div>
         </div>
         <div class="col-md-6">
           <div class="causa-meta-label">Inicio</div>

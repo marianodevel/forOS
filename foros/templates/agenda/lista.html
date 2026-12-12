@@ -12,14 +12,13 @@
   </div>
 
   <div id="agenda-contenido">
-    {% partialdef contenido inline %}
-      <form class="mb-3"
-            hx-get="{% url 'agenda:lista' %}"
-            hx-target="#agenda-contenido"
-            hx-swap="innerHTML"
-            hx-push-url="true"
-            hx-trigger="submit, change"
-            role="search">
+    <form class="mb-3"
+          hx-get="{% url 'agenda:lista' %}"
+          hx-target="#tabla-agenda"
+          hx-swap="innerHTML"
+          hx-push-url="true"
+          hx-trigger="submit, change"
+          role="search">
         <div class="row g-2 align-items-center">
           <div class="col-md-4">
             <label class="visually-hidden" for="q">Buscar</label>
@@ -52,9 +51,11 @@
                     aria-controls="filtrosAvanzadosAgenda">
               Más filtros
             </button>
-            {% if q or estado or causa or desde or hasta or rango != "pendientes" or tipo != "todos" %}
-              <a class="btn btn-link btn-sm text-decoration-none text-nowrap px-1" href="{% url 'agenda:lista' %}">Limpiar</a>
-            {% endif %}
+            <span id="agenda-limpiar-filtros">
+              {% if q or estado or causa or desde or hasta or rango != "pendientes" or tipo != "todos" %}
+                <a class="btn btn-link btn-sm text-decoration-none text-nowrap px-1" href="{% url 'agenda:lista' %}">Limpiar</a>
+              {% endif %}
+            </span>
           </div>
         </div>
 
@@ -90,19 +91,22 @@
             </div>
             <div class="col-md-2 d-flex gap-2 align-items-center">
               <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
-              {% if desde or hasta %}
-                <a id="quitar-fechas" class="btn btn-link btn-sm px-0"
-                   href="{% querystring desde=None hasta=None %}">Limpiar fechas</a>
-              {% endif %}
+              <span id="agenda-quitar-fechas">
+                {% if desde or hasta %}
+                  <a id="quitar-fechas" class="btn btn-link btn-sm px-0"
+                     href="{% querystring desde=None hasta=None %}">Limpiar fechas</a>
+                {% endif %}
+              </span>
             </div>
           </div>
         </div>
       </form>
 
       <div id="tabla-agenda">
+        {% partialdef tabla inline %}
         {% for fecha, actividades in dias %}
           <h2 class="h6 mt-3 agenda-dia" data-fecha="{{ fecha|date:'Y-m-d' }}">
-            {{ fecha|date:"l j \d\e F \d\e Y" }}
+            {{ fecha|date:"l j \d\e F \d\e Y"|capfirst }}
           </h2>
           <div class="table-responsive">
             <table class="table table-sm table-hover align-middle">
@@ -142,7 +146,11 @@
                         —
                       {% endif %}
                     </td>
-                    <td>{{ actividad.get_estado_display }}</td>
+                    <td>
+                      <span class="badge {% if actividad.estado == 'pendiente' %}badge-nord-aviso{% elif actividad.estado == 'cumplido' %}badge-nord-exito{% else %}bg-body-secondary text-body-secondary border{% endif %}">
+                        {{ actividad.get_estado_display }}
+                      </span>
+                    </td>
                   </tr>
                 {% endfor %}
               </tbody>
@@ -156,8 +164,30 @@
             {% endif %}
           </p>
         {% endfor %}
-        {% include "_paginacion.html" with destino="#agenda-contenido" %}
+        {% include "_paginacion.html" with destino="#tabla-agenda" %}
+        {% if es_htmx %}
+          <span id="agenda-limpiar-filtros" hx-swap-oob="outerHTML">
+            {% if q or estado or causa or desde or hasta or rango != "pendientes" or tipo != "todos" %}
+              <a class="btn btn-link btn-sm text-decoration-none text-nowrap px-1" href="{% url 'agenda:lista' %}">Limpiar</a>
+            {% endif %}
+          </span>
+          <span id="agenda-quitar-fechas" hx-swap-oob="outerHTML">
+            {% if desde or hasta %}
+              <a id="quitar-fechas" class="btn btn-link btn-sm px-0"
+                 href="{% querystring desde=None hasta=None %}">Limpiar fechas</a>
+            {% endif %}
+          </span>
+          {% if rango_cambio %}
+            <select class="form-select" id="rango" name="rango" hx-swap-oob="outerHTML">
+              <option value="pendientes" {% if rango == "pendientes" %}selected{% endif %}>Pendientes</option>
+              <option value="hoy" {% if rango == "hoy" %}selected{% endif %}>Hoy</option>
+              <option value="semana" {% if rango == "semana" %}selected{% endif %}>Próximos 7 días</option>
+              <option value="mes" {% if rango == "mes" %}selected{% endif %}>Este mes</option>
+              <option value="todas" {% if rango == "todas" %}selected{% endif %}>Todas</option>
+            </select>
+          {% endif %}
+        {% endif %}
+        {% endpartialdef %}
       </div>
-    {% endpartialdef %}
   </div>
 {% endblock content %}

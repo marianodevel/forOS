@@ -23,9 +23,16 @@
         <i class="bi bi-pencil me-1" aria-hidden="true"></i>Editar
       </a>
       {% if not contacto.es_institucional %}
-        <form method="post" action="{% url 'contactos:cambiar_estado' contacto.pk %}">
+        <form method="post"
+              action="{% url 'contactos:cambiar_estado' contacto.pk %}"
+              {% if contacto.activo %}
+                data-confirmar="¿Desactivar el contacto {{ contacto.nombre }}?"
+                data-confirmar-titulo="Desactivar contacto"
+                data-confirmar-cta="Desactivar"
+              {% endif %}>
           {% csrf_token %}
           <button class="btn btn-outline-secondary btn-sm" type="submit">
+            <i class="bi {% if contacto.activo %}bi-person-slash{% else %}bi-person-check{% endif %} me-1" aria-hidden="true"></i>
             {% if contacto.activo %}Desactivar{% else %}Activar{% endif %}
           </button>
         </form>
@@ -94,7 +101,9 @@
         {% endif %}
 
         {% if contacto.notas %}
-          <hr class="my-3" />
+          {% if contacto.tipo == "cliente" and contacto.cliente or contacto.tipo == "contraparte" and contacto.contraparte or contacto.tipo == "juzgado" and contacto.juzgado or contacto.tipo == "perito" and contacto.perito %}
+            <hr class="my-3" />
+          {% endif %}
           <div class="causa-meta-label">Notas</div>
           <p class="mb-0 small">{{ contacto.notas|linebreaksbr }}</p>
         {% endif %}

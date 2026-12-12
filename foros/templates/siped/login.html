@@ -2,7 +2,7 @@
 
 {% load static %}
 
-{% block title %}Acceso SIPED{% endblock title %}
+{% block title %}Acceso SIPED — foros{% endblock title %}
 
 {% block bodyclass %}bg-body-tertiary{% endblock bodyclass %}
 
@@ -51,8 +51,9 @@
               </div>
             {% endif %}
 
-            <div class="d-grid">
+            <div class="d-grid gap-2">
               <button type="submit" class="btn btn-primary">Iniciar Sesión</button>
+              <a href="{% url 'dashboard' %}" class="btn btn-link btn-sm text-decoration-none">Volver al resumen</a>
             </div>
           </form>
         </div>

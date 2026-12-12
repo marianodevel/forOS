@@ -3,16 +3,25 @@
 {% block title %}Eliminar contacto — foros{% endblock title %}
 
 {% block content %}
+  <nav aria-label="Ruta de navegación" class="mb-2">
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item">
+        <a href="{% url 'contactos:lista' %}" class="text-decoration-none">Contactos</a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">Eliminar contacto</li>
+    </ol>
+  </nav>
+
   <div class="card border-danger">
     <div class="card-header">
       <h1 class="h4 mb-0">Eliminar contacto</h1>
     </div>
     <div class="card-body">
       <p>¿Confirmás que querés eliminar <strong>{{ objeto.nombre }}</strong>? Esta acción no se puede deshacer.</p>
-      <form method="post" class="d-flex gap-2">
+      <form method="post" class="d-flex justify-content-end gap-2">
         {% csrf_token %}
-        <button class="btn btn-danger" type="submit">Eliminar</button>
-        <a class="btn btn-outline-secondary" href="{{ cancelar }}">Cancelar</a>
+        <a class="btn btn-outline-secondary" href="{{ cancelar }}" autofocus>Cancelar</a>
+        <button class="btn btn-danger" type="submit">Eliminar definitivamente</button>
       </form>
     </div>
   </div>

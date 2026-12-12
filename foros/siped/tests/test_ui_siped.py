@@ -598,6 +598,8 @@ class TestAdjuntosMovimiento:
         contenido = self._fragmento(cliente, expediente)
 
         assert "escrito.pdf" in contenido
+        assert "btn-outline-danger" not in contenido
+        assert "btn-outline-primary" in contenido
         assert URL_INTRANET_ESCRITO in contenido
         assert "Ver en la intranet" in contenido
 
@@ -655,3 +657,93 @@ class TestAdjuntosMovimiento:
 
         assert "https://intranet/detalle/1" in contenido
         assert "Ver expediente en la intranet" in contenido
+
+
+class TestLimpiezaUXSiped:
+    def test_mensajes_usan_clases_nord_sin_btn_close_white(self, cliente) -> None:
+        session = cliente.session
+        session.save()
+        with patch("foros.siped.views._sesion_remota_valida", return_value=False):
+            respuesta = cliente.post(reverse("siped:iniciar_fase", args=["fase_1"]))
+
+        contenido = respuesta.content.decode()
+        assert "siped-toast-warning" in contenido
+        assert "btn-close-white" not in contenido
+        assert "text-bg-" not in contenido
+
+    def test_descargar_pdf_publico_habilitado_con_busqueda_avanzada_y_oob(
+        self,
+        cliente,
+    ) -> None:
+        Expediente.objects.create(
+            usuario_asignado="abogado",
+            numero_expediente="ADV/2025",
+            caratula="EXPEDIENTE AVANZADO",
+            origen="BUSQUEDA_AVANZADA",
+            link_detalle="https://intranet/detalle/adv-1",
+        )
+
+        contenido = cliente.get(reverse("siped:sincronizar")).content.decode()
+        assert 'id="btn-descargar-pdf-publico"' in contenido
+        assert 'data-buscador-expediente="select_csv_individual"' in contenido
+        assert 'for="select_csv_individual"' in contenido
+
+        oob = cliente.get(reverse("siped:opciones_busqueda_avanzada")).content.decode()
+        assert 'id="btn-descargar-pdf-publico"' in oob
+        assert 'hx-swap-oob="outerHTML"' in oob
+
+    def test_fragmento_estado_idle_activo_fallo_y_cancelacion(self, cliente) -> None:
+        with (
+            patch(
+                "foros.siped.views.gestor_tareas.obtener_id_tarea",
+                return_value=None,
+            ),
+            patch(
+                "foros.siped.views.gestor_tareas.obtener_estado_tarea",
+                return_value={"estado": "IDLE", "resultado": "En espera"},
+            ),
+        ):
+            idle = cliente.get(
+                reverse("siped:fragmento_estado", args=["fase_1"]),
+            ).content.decode()
+        assert "Sin actividad reciente." in idle
+        assert "alert-secondary" not in idle
+
+        with (
+            patch(
+                "foros.siped.views.gestor_tareas.obtener_id_tarea",
+                return_value="t-1",
+            ),
+            patch(
+                "foros.siped.views.gestor_tareas.obtener_estado_tarea",
+                return_value={"estado": "STARTED", "resultado": "Procesando..."},
+            ),
+        ):
+            activo = cliente.get(
+                reverse("siped:fragmento_estado", args=["fase_1"]),
+            ).content.decode()
+        assert "spinner-border" in activo
+        assert reverse("siped:cancelar_tarea", args=["fase_1"]) in activo
+
+        with (
+            patch(
+                "foros.siped.views.gestor_tareas.obtener_id_tarea",
+                return_value="t-2",
+            ),
+            patch(
+                "foros.siped.views.gestor_tareas.obtener_estado_tarea",
+                return_value={"estado": "FAILURE", "resultado": "Error de red"},
+            ),
+        ):
+            fallo = cliente.get(
+                reverse("siped:fragmento_estado", args=["fase_1"]),
+            ).content.decode()
+        assert "Renovar sesión SIPED" not in fallo
+        assert "Error de red" in fallo
+
+        with patch("foros.siped.views.gestor_tareas.cancelar_tarea") as cancelar:
+            cancelado = cliente.post(
+                reverse("siped:cancelar_tarea", args=["fase_1"]),
+            )
+        cancelar.assert_called_once_with("abogado", "sincronizar_expedientes")
+        assert "Cancelado" in cancelado.content.decode()
