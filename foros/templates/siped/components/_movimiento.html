@@ -16,7 +16,7 @@
   <div class="small text-muted d-flex flex-wrap gap-3">
     <span>Estado: {{ mov.estado|default:"—" }}</span>
     <span>Generado por: {{ mov.generado_por|default:"—" }}</span>
-    {% if mov.tasa %}<span class="badge bg-warning text-dark">{{ mov.tasa }}</span>{% endif %}
+    {% if mov.tasa %}<span class="badge badge-nord-aviso">{{ mov.tasa }}</span>{% endif %}
     {% if mov.fecha_publicacion %}<span>Publicado: {{ mov.fecha_publicacion|date:"d/m/Y H:i" }}</span>{% endif %}
   </div>
   {% with documentos=mov.documentos.all %}

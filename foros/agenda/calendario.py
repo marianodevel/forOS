@@ -33,7 +33,13 @@ def _titulos_por_dia(queryset) -> dict[date, list[tuple[datetime, str]]]:
     return por_dia
 
 
-def construir_mes(anio: int, mes: int, usuario) -> dict:
+def construir_mes(
+    anio: int,
+    mes: int,
+    usuario,
+    *,
+    fecha_seleccionada: date | None = None,
+) -> dict:
     """Mes calendario (lunes a domingo) con eventos y citas de cada día."""
     primer_dia = date(anio, mes, 1)
     ultimo_dia = date(anio, mes, calendar.monthrange(anio, mes)[1])
@@ -67,6 +73,9 @@ def construir_mes(anio: int, mes: int, usuario) -> dict:
                     "dia": cursor.day,
                     "en_mes": en_mes,
                     "es_hoy": cursor == hoy,
+                    "es_seleccionada": bool(
+                        en_mes and fecha_seleccionada and cursor == fecha_seleccionada,
+                    ),
                     "cantidad": len(titulos),
                     "titulos": [titulo for _, titulo in titulos],
                 },

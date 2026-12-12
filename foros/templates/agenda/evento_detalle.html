@@ -1,46 +1,76 @@
 {% extends "base_app.html" %}
 
-{% block title %}{{ evento.titulo }}{% endblock title %}
+{% block title %}{{ evento.titulo }} — foros{% endblock title %}
 
 {% block content %}
+  <nav aria-label="Ruta de navegación" class="mb-2">
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item">
+        <a href="{% url 'agenda:lista' %}" class="text-decoration-none">Agenda</a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">{{ evento.titulo }}</li>
+    </ol>
+  </nav>
+
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h3 mb-0">{{ evento.titulo }}</h1>
     <div class="d-flex gap-2">
-      <a class="btn btn-outline-secondary"
-         href="{% url 'agenda:evento_editar' evento.pk %}">Editar</a>
-      <a class="btn btn-outline-danger"
-         href="{% url 'agenda:evento_eliminar' evento.pk %}">Eliminar</a>
+      <a class="btn btn-outline-secondary btn-sm"
+         href="{% url 'agenda:evento_editar' evento.pk %}">
+        <i class="bi bi-pencil me-1" aria-hidden="true"></i>Editar
+      </a>
+      <a class="btn btn-outline-danger btn-sm"
+         href="{% url 'agenda:evento_eliminar' evento.pk %}">
+        <i class="bi bi-trash me-1" aria-hidden="true"></i>Eliminar
+      </a>
     </div>
   </div>
 
-  <dl class="row">
-    <dt class="col-sm-3">Causa</dt>
-    <dd class="col-sm-9">
-      <a href="{% url 'core:causa_detalle' evento.causa.pk %}">{{ evento.causa }}</a>
-    </dd>
-    <dt class="col-sm-3">Tipo</dt>
-    <dd class="col-sm-9">{{ evento.get_tipo_display }}</dd>
-    <dt class="col-sm-3">Inicio</dt>
-    <dd class="col-sm-9">
-      {% if evento.todo_el_dia %}
-        {{ evento.inicio|date:"l j \d\e F \d\e Y" }} (todo el día)
-      {% else %}
-        {{ evento.inicio|date:"l j \d\e F \d\e Y, H:i" }}
+  <section class="card mb-4" aria-label="Detalle del evento">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="causa-meta-label">Causa</div>
+          <div class="causa-meta-value">
+            <a href="{% url 'core:causa_detalle' evento.causa.pk %}">{{ evento.causa }}</a>
+          </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+          <div class="causa-meta-label">Tipo</div>
+          <div class="causa-meta-value">{{ evento.get_tipo_display }}</div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+          <div class="causa-meta-label">Estado</div>
+          <div class="causa-meta-value">{{ evento.get_estado_display }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="causa-meta-label">Inicio</div>
+          <div class="causa-meta-value font-mono-data">
+            {% if evento.todo_el_dia %}
+              {{ evento.inicio|date:"l j \d\e F \d\e Y" }} (todo el día)
+            {% else %}
+              {{ evento.inicio|date:"l j \d\e F \d\e Y, H:i" }}
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="causa-meta-label">Fin</div>
+          <div class="causa-meta-value font-mono-data">
+            {% if evento.todo_el_dia %}
+              {{ evento.fin|date:"l j \d\e F \d\e Y"|default:"—" }}
+            {% else %}
+              {{ evento.fin|date:"l j \d\e F \d\e Y, H:i"|default:"—" }}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% if evento.notas %}
+        <hr class="my-3" />
+        <div class="causa-meta-label">Notas</div>
+        <p class="mb-0 small">{{ evento.notas|linebreaksbr }}</p>
       {% endif %}
-    </dd>
-    <dt class="col-sm-3">Fin</dt>
-    <dd class="col-sm-9">
-      {% if evento.todo_el_dia %}
-        {{ evento.fin|date:"l j \d\e F \d\e Y"|default:"—" }}
-      {% else %}
-        {{ evento.fin|date:"l j \d\e F \d\e Y, H:i"|default:"—" }}
-      {% endif %}
-    </dd>
-    <dt class="col-sm-3">Estado</dt>
-    <dd class="col-sm-9">{{ evento.get_estado_display }}</dd>
-    <dt class="col-sm-3">Notas</dt>
-    <dd class="col-sm-9">{{ evento.notas|default:"—"|linebreaksbr }}</dd>
-  </dl>
+    </div>
+  </section>
 
-  <a class="btn btn-outline-secondary" href="{% url 'agenda:lista' %}">Volver a la agenda</a>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'agenda:lista' %}">Volver a la agenda</a>
 {% endblock content %}

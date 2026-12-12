@@ -47,6 +47,12 @@ def _causas_tablero_ordenadas(usuario):
 def tablero_causas(request):
     """Muestra el tablero de causas con una columna por causa."""
     causas = list(_causas_tablero_ordenadas(request.user))
+    for causa in causas:
+        causa.pendientes_count = sum(
+            1
+            for celda in causa.celdas_tablero.all()
+            if celda.color == ColorTablero.ROJO
+        )
     return render(
         request,
         "core/tablero.html",
@@ -67,10 +73,15 @@ def _render_panel_oob(request, causa: Causa):
             "creado",
         ),
     )
+    pendientes_count = sum(1 for celda in celdas if celda.color == ColorTablero.ROJO)
     return render(
         request,
         "core/tablero.html#toggle_inactiva_oob",
-        {"causa": causa, "celdas": celdas},
+        {
+            "causa": causa,
+            "celdas": celdas,
+            "pendientes_count": pendientes_count,
+        },
     )
 
 

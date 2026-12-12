@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 from foros.contactos.constants import TipoContacto
 from foros.contactos.models import Contacto
 
+from .constants import ColorTablero
 from .constants import EstadoCausa
 from .espejo import CODIGO_SIPED
 from .forms import CausaContactoForm
@@ -155,8 +156,19 @@ def causa_detalle(request, pk: int):
     )
     expediente_siped, movimientos = _expediente_y_movimientos_siped(causa)
     contexto = _contexto_contactos(causa)
+    pendientes = list(
+        causa.celdas_tablero.order_by(
+            "orden",
+            F("fecha").asc(nulls_last=True),
+            "creado",
+        ),
+    )
     contexto["usuarios"] = list(causa.usuarios.select_related("usuario"))
     contexto["eventos"] = list(causa.eventos.order_by("inicio"))
+    contexto["pendientes"] = pendientes
+    contexto["pendientes_activos_count"] = sum(
+        1 for p in pendientes if p.color == ColorTablero.ROJO
+    )
     contexto["expediente_siped"] = expediente_siped
     contexto["movimientos"] = movimientos
     contexto["tab_inicial"] = "movimientos" if expediente_siped else "eventos"
@@ -206,6 +218,9 @@ def causa_eliminar(request, pk: int):
         {
             "objeto": causa,
             "cancelar": reverse("core:causa_detalle", args=[causa.pk]),
+            "total_eventos": causa.eventos.count(),
+            "total_celdas": causa.celdas_tablero.count(),
+            "total_contactos": causa.contactos.count(),
         },
     )
 

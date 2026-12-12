@@ -21,6 +21,7 @@ colors:
   dark-text-primary: "#eceff4"
   dark-text-muted: "#b8c3d6"
   state-pending: "#bf616a"
+  state-pending-solid: "#a8424c"
   state-pending-bg: "#fdf2f3"
   state-done: "#4f7742"
   state-done-bg: "#f3f8ef"
@@ -113,8 +114,9 @@ Paleta **Nord** completa con soporte dual **Nord Light (Snow Storm)** y **Nord D
 - **Label / Metadata** (`0.75rem`, weight `500`): Números de expediente, fechas (`tabular-nums`) y badges.
 
 ## Layout
-- **Contenedor principal:** `container-fluid` de Bootstrap con navegación superior fija.
-- **Tablero Master-Detail:** Grid de 2 columnas (`330px 1fr`, `gap: 1rem`) con altura acotada al viewport (`calc(100vh - 130px)`) y scroll independiente en índice y panel principal; colapsa a 1 columna debajo de `992px`.
+- **Contenedor principal:** `container` por defecto en vistas de lectura/formulario; `container-fluid` (vía `{% block main_class %}`) en el Tablero Master-Detail (`tablero.css`) y SIPED escritorio.
+- **Navegación principal:** `Resumen`, `Tablero`, `Causas`, `Agenda`, `Contactos`, `SIPED` en el nivel superior, y usuario activo + selector de tema + `Salir` a la derecha.
+- **Tablero Master-Detail:** Grid de 2 columnas (`330px 1fr`, `gap: 1rem`) con altura acotada al viewport (`calc(100vh - 130px)`) y scroll independiente en índice y panel principal; colapsa a 1 columna debajo de `992px`. Sincroniza la causa seleccionada vía `?causa=<pk>` en la URL además de `localStorage`.
 
 ## Elevation & Depth
 Capas tonales suaves (`#ffffff` sobre `#eceff4` en claro; `#3b4252` sobre `#2e3440` en oscuro) con sombras mínimas solo en tarjetas interactivas y menús desplegables:
@@ -122,13 +124,13 @@ Capas tonales suaves (`#ffffff` sobre `#eceff4` en claro; `#3b4252` sobre `#2e34
 - **Card hover:** `0 4px 10px rgba(46, 52, 64, 0.12)` (oscuro `0 4px 12px rgba(0, 0, 0, 0.38)`)
 
 ## Shapes
-- **Bordes:** `1px solid var(--foros-border-default)` para estructura; `0.5rem` en paneles contenedores y `0.375rem` en tarjetas, botones e inputs.
-- Sin barras laterales gruesas en tarjetas redondeadas: el estado se comunica con tintado completo suave, borde fino y punto indicador (`9px`).
+- **Bordes:** `1px solid var(--foros-border-default)` para estructura; `0.5rem` en paneles contenedores y `0.375rem` en tarjetas, botones, diálogos (`<dialog id="foros-confirm-dialog">`) e inputs.
+- Sin barras laterales gruesas en tarjetas redondeadas: el estado se comunica con tintado completo suave, borde fino, punto indicador (`9px`) y etiqueta textual de estado (WCAG 1.4.1).
 
 ## Components
 - **Botones:** Bootstrap `btn-sm` para barras de herramientas y acciones en panel; `btn-primary` reservado para la acción principal de cada vista.
-- **Tarjetas de celda (`.celda-card`):** Tintado semántico completo + punto de estado + título + fecha en `tabular-nums`; clic abre modal de detalle/edición y soporta drag & drop.
-- **Ítems de índice (`.causa-item`):** Fondo `--foros-surface-base`, borde `--foros-primary` al seleccionar (`.active`), badge numérico de pendientes y soporte drag & drop.
+- **Tarjetas de celda (`.celda-card`):** Tintado semántico completo + punto y etiqueta de estado + título + fecha en `tabular-nums`; clic abre modal de detalle/edición y soporta drag & drop + controles accesibles por teclado (`↑`/`↓`).
+- **Ítems de índice (`.causa-item`):** Fondo `--foros-surface-base`, borde `--foros-primary` y `aria-current="true"` al seleccionar (`.active`), badge de pendientes reales (`.badge-pendientes-nord` solo para celdas pendientes), soporte drag & drop y navegación con flechas `↑`/`↓`.
 
 ## Do's and Don'ts
 - **Do:** Usar `tabular-nums` en fechas y contadores; mantener mensajes y etiquetas en español.

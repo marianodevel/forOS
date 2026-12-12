@@ -4,7 +4,7 @@
       <h2 id="titulo-novedades" class="h6 mb-0 fw-bold">
         <i class="bi bi-bell me-1" aria-hidden="true"></i> Novedades del polling automático
         {% if total_novedades %}
-          <span class="badge bg-warning text-dark ms-2">{{ total_novedades }} sin ver</span>
+          <span class="badge badge-nord-aviso ms-2">{{ total_novedades }} sin ver</span>
         {% endif %}
       </h2>
       <div class="d-flex gap-2">
@@ -32,14 +32,14 @@
     <div class="card-body p-0">
       <ul class="list-group list-group-flush">
         {% for novedad in novedades %}
-          <li class="list-group-item {% if not novedad.vista %}bg-warning-subtle{% endif %}">
+          <li class="list-group-item {% if not novedad.vista %}novedad-no-vista{% endif %}">
             <div class="d-flex justify-content-between align-items-start">
               <div class="flex-grow-1">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                   {% if novedad.tipo == 'EXPEDIENTE_NUEVO' %}
-                    <span class="badge bg-success">{{ novedad.get_tipo_display }}</span>
+                    <span class="badge badge-nord-exito">{{ novedad.get_tipo_display }}</span>
                   {% else %}
-                    <span class="badge bg-info text-dark">{{ novedad.get_tipo_display }}</span>
+                    <span class="badge badge-nord-info">{{ novedad.get_tipo_display }}</span>
                   {% endif %}
                   <span class="fw-semibold">{{ novedad.expediente.numero_expediente }}</span>
                 </div>
@@ -75,6 +75,24 @@
           </li>
         {% endfor %}
       </ul>
+    </div>
+  </section>
+{% else %}
+  <section class="card">
+    <div class="card-body text-center py-5">
+      <i class="bi bi-check2-circle fs-1 text-success d-block mb-2" aria-hidden="true"></i>
+      <h2 class="h5 mb-2">Estás al día: no hay novedades nuevas.</h2>
+      <p class="small text-body-secondary mb-3">
+        Cuando se detecten expedientes o movimientos recientes van a aparecer en esta vista.
+      </p>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <a href="{% url 'siped:dashboard' %}" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-folder2-open me-1" aria-hidden="true"></i>Ver expedientes
+        </a>
+        <a href="{% url 'siped:sincronizar' %}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Ir a sincronización
+        </a>
+      </div>
     </div>
   </section>
 {% endif %}

@@ -211,8 +211,31 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
   transition: background-color 0.15s ease;
 }
 
-.list-group > .list-group-item:nth-of-type(even):not(.active) {
+.list-group > .list-group-item:nth-of-type(even):not(.active):not(.novedad-no-vista):not(.siped-combobox-opcion) {
   background-color: var(--foros-table-stripe);
+}
+
+.list-group > .list-group-item.novedad-no-vista {
+  background-color: #fdf8ec;
+  border-color: #e6d4a5;
+}
+
+.badge-nord-aviso {
+  background-color: #fdf3d7;
+  color: #5c4510;
+  border: 1px solid #dec37a;
+}
+
+.badge-nord-info {
+  background-color: var(--foros-state-waiting-bg);
+  color: var(--foros-state-waiting-text);
+  border: 1px solid var(--foros-state-waiting-border);
+}
+
+.badge-nord-exito {
+  background-color: var(--foros-state-done-bg);
+  color: var(--foros-state-done-text);
+  border: 1px solid var(--foros-state-done-border);
 }
 
 .list-group > .list-group-item:hover:not(.active) {
@@ -469,6 +492,29 @@ dialog.siped-dialog::backdrop {
 
 .btn-tema-foros .tema-opcion-claro {
   display: none;
+}
+
+@media (min-width: 768px) {
+  .btn-tema-foros .tema-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+.htmx-request {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.col-hora-agenda {
+  width: 6.5rem;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) .btn-tema-foros .tema-opcion-oscuro,
@@ -755,6 +801,34 @@ dialog.siped-dialog::backdrop {
   border: 1px solid var(--foros-state-pending-border);
 }
 
+[data-bs-theme="dark"] .list-group > .list-group-item.novedad-no-vista {
+  background-color: #42392b;
+  border-color: #8f7748;
+}
+
+[data-bs-theme="dark"] .badge-nord-aviso {
+  background-color: #463d2d;
+  color: #f4e2b8;
+  border-color: #9e8453;
+}
+
+[data-bs-theme="dark"] .badge-nord-info {
+  background-color: var(--foros-state-waiting-bg);
+  color: var(--foros-state-waiting-text);
+  border-color: var(--foros-state-waiting-border);
+}
+
+[data-bs-theme="dark"] .badge-nord-exito {
+  background-color: var(--foros-state-done-bg);
+  color: var(--foros-state-done-text);
+  border-color: var(--foros-state-done-border);
+}
+
+[data-bs-theme="dark"] .siped-combobox-opcion.active {
+  border-inline-start-color: var(--nord0);
+  color: var(--nord0);
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-bs-theme="light"]) .navbar-foros {
     background-color: #242933;
@@ -893,5 +967,33 @@ dialog.siped-dialog::backdrop {
     background-color: var(--foros-state-pending-bg);
     color: var(--foros-state-pending-text);
     border: 1px solid var(--foros-state-pending-border);
+  }
+
+  :root:not([data-bs-theme="light"]) .list-group > .list-group-item.novedad-no-vista {
+    background-color: #42392b;
+    border-color: #8f7748;
+  }
+
+  :root:not([data-bs-theme="light"]) .badge-nord-aviso {
+    background-color: #463d2d;
+    color: #f4e2b8;
+    border-color: #9e8453;
+  }
+
+  :root:not([data-bs-theme="light"]) .badge-nord-info {
+    background-color: var(--foros-state-waiting-bg);
+    color: var(--foros-state-waiting-text);
+    border-color: var(--foros-state-waiting-border);
+  }
+
+  :root:not([data-bs-theme="light"]) .badge-nord-exito {
+    background-color: var(--foros-state-done-bg);
+    color: var(--foros-state-done-text);
+    border-color: var(--foros-state-done-border);
+  }
+
+  :root:not([data-bs-theme="light"]) .siped-combobox-opcion.active {
+    border-inline-start-color: var(--nord0);
+    color: var(--nord0);
   }
 }

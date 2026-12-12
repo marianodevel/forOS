@@ -3,169 +3,13 @@
 
 {% block title %}Tablero de Causas — foros{% endblock title %}
 
+{% block main_class %}container-fluid px-3 px-lg-4{% endblock main_class %}
+
 {% block htmx %}{% include "_htmx.html" %}{% endblock htmx %}
 
 {% block css %}
   {{ block.super }}
-  <style>
-    .tablero-layout {
-      display: grid;
-      grid-template-columns: 330px 1fr;
-      gap: 1rem;
-      height: calc(100vh - 130px);
-      min-height: 520px;
-    }
-
-    @media (max-width: 991.98px) {
-      .tablero-layout {
-        grid-template-columns: 1fr;
-        height: auto;
-      }
-      .causas-indice {
-        max-height: 38vh;
-      }
-    }
-
-    @media (max-width: 575.98px) {
-      .tablero-main-header,
-      .tablero-main-body {
-        padding: 0.75rem;
-      }
-    }
-
-    .tablero-sidebar {
-      display: flex;
-      flex-direction: column;
-      background-color: var(--foros-surface-subtle);
-      border: 1px solid var(--foros-border-default);
-      border-radius: var(--foros-radius-md);
-      overflow: hidden;
-    }
-
-    .tablero-sidebar-header {
-      padding: 0.75rem;
-      background-color: var(--foros-surface-base);
-      border-bottom: 1px solid var(--foros-border-default);
-    }
-
-    .causas-indice {
-      overflow-y: auto;
-      padding: 0.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.375rem;
-      flex-grow: 1;
-    }
-
-    .causa-item {
-      cursor: pointer;
-      padding: 0.5rem 0.625rem;
-      border-radius: 0.375rem;
-      border: 1px solid transparent;
-      background-color: var(--foros-surface-base);
-      transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .causa-item:hover {
-      border-color: var(--foros-border-hover);
-      background-color: var(--foros-surface-subtle);
-    }
-
-    .causa-item.active {
-      background-color: var(--foros-state-waiting-bg);
-      border-color: var(--foros-primary);
-    }
-
-    .causa-item-inactiva {
-      background-color: var(--foros-surface-muted);
-      border-color: var(--foros-border-default);
-    }
-
-    .tablero-main {
-      display: flex;
-      flex-direction: column;
-      background-color: var(--foros-surface-base);
-      border: 1px solid var(--foros-border-default);
-      border-radius: var(--foros-radius-md);
-      overflow: hidden;
-    }
-
-    .tablero-main-header {
-      padding: 0.875rem 1rem;
-      border-bottom: 1px solid var(--foros-border-default);
-      background-color: var(--foros-surface-subtle);
-    }
-
-    .tablero-main-body {
-      padding: 1rem;
-      overflow-y: auto;
-      flex-grow: 1;
-    }
-
-    .celdas-lista {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .celda-card {
-      cursor: pointer;
-      border: 1px solid transparent;
-      border-radius: 0.375rem;
-      padding: 0.75rem 0.875rem;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-      box-shadow: var(--foros-shadow-resting);
-    }
-
-    .celda-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--foros-shadow-hover);
-    }
-
-    .celda-rojo {
-      background-color: var(--foros-state-pending-bg);
-      border-color: var(--foros-state-pending-border);
-      color: var(--foros-state-pending-text);
-    }
-
-    .celda-verde {
-      background-color: var(--foros-state-done-bg);
-      border-color: var(--foros-state-done-border);
-      color: var(--foros-state-done-text);
-    }
-
-    .celda-azul {
-      background-color: var(--foros-state-waiting-bg);
-      border-color: var(--foros-state-waiting-border);
-      color: var(--foros-state-waiting-text);
-    }
-
-    .celda-gris {
-      background-color: var(--foros-state-archived-bg);
-      border-color: var(--foros-state-archived-border);
-      color: var(--foros-state-archived-text);
-    }
-
-    .celda-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      display: inline-block;
-      flex-shrink: 0;
-      margin-top: 0.35rem;
-    }
-
-    .celda-dot-rojo { background-color: var(--foros-state-pending); }
-    .celda-dot-verde { background-color: var(--foros-state-done); }
-    .celda-dot-azul { background-color: var(--foros-state-waiting); }
-    .celda-dot-gris { background-color: var(--foros-state-archived); }
-
-    .celda-fecha {
-      font-variant-numeric: tabular-nums;
-      font-size: 0.75rem;
-      opacity: 0.85;
-    }
-  </style>
+  <link rel="stylesheet" href="{% static 'css/tablero.css' %}" />
 {% endblock css %}
 
 {% block content %}
@@ -216,9 +60,7 @@
 
         <div class="causas-indice" id="causasIndice">
           {% for causa in causas %}
-            {% with total_celdas=causa.celdas_tablero.all|length %}
-              {% include "core/tablero.html#indice_item" with causa=causa total_celdas=total_celdas activa=forloop.first %}
-            {% endwith %}
+            {% include "core/tablero.html#indice_item" with causa=causa pendientes_count=causa.pendientes_count activa=forloop.first %}
           {% endfor %}
           <div class="text-muted small text-center py-4 d-none" id="sinResultadosIndice">
             <div>Ninguna causa coincide con los filtros.</div>
@@ -234,6 +76,9 @@
         {% for causa in causas %}
           {% include "core/tablero.html#causa_panel" with causa=causa celdas=causa.celdas_tablero.all activa=forloop.first %}
         {% endfor %}
+        <div id="panelSinResultadosTablero" class="d-none text-center text-muted py-5 px-3">
+          Ninguna causa coincide con los filtros actuales.
+        </div>
       </section>
     </div>
 
@@ -243,22 +88,24 @@
            {% if oob %}hx-swap-oob="outerHTML"{% endif %}
            role="button"
            tabindex="0"
+           {% if activa %}aria-current="true"{% endif %}
            data-causa-pk="{{ causa.pk }}"
            data-inactiva="{{ causa.inactiva_tablero|yesno:'1,0' }}"
-           data-celdas-count="{{ total_celdas }}"
+           data-celdas-count="{{ pendientes_count }}"
            data-search="{{ causa.caratula|lower }} {{ causa.numero|lower }}">
         <div class="d-flex justify-content-between align-items-start gap-2">
-          <div class="small fw-semibold lh-sm text-truncate" style="max-width: 220px;" title="{{ causa.caratula }}">
+          <div class="small fw-semibold lh-sm causa-caratula-clamp" title="{{ causa.caratula }}">
             {{ causa.caratula|default:"Sin carátula" }}
           </div>
-          <span class="badge rounded-pill {% if total_celdas > 0 %}badge-pendientes-nord{% else %}bg-body-secondary border text-body-secondary{% endif %}">
-            {{ total_celdas }}
+          <span class="badge rounded-pill {% if pendientes_count > 0 %}badge-pendientes-nord{% else %}bg-body-secondary border text-body-secondary{% endif %}"
+                aria-label="{{ pendientes_count }} pendiente{{ pendientes_count|pluralize:'s' }}">
+            {{ pendientes_count }}
           </span>
         </div>
         <div class="d-flex justify-content-between align-items-center mt-1">
           <span class="text-muted" style="font-size: 0.75rem;">Expte. {{ causa.numero }}</span>
           {% if causa.inactiva_tablero %}
-            <span class="badge text-bg-secondary" style="font-size: 0.65rem;">Inactiva</span>
+            <span class="badge text-bg-secondary">Inactiva</span>
           {% endif %}
         </div>
       </div>
@@ -280,16 +127,36 @@
               {% endif %}
               <div class="text-muted small">Expte. {{ causa.numero }}</div>
             </div>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
               <button type="button"
                       class="btn btn-sm btn-primary"
                       data-bs-toggle="modal"
                       data-bs-target="#modalCrearCelda"
                       data-causa-pk="{{ causa.pk }}"
                       data-causa-nombre="{{ causa }}">
-                <i class="bi bi-plus-lg"></i> Agregar celda
+                <i class="bi bi-plus-lg"></i> Agregar pendiente
               </button>
-              <div class="dropdown">
+              <div class="d-none d-md-inline-flex align-items-center gap-2">
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        hx-post="{% url 'core:tablero_importar_eventos' causa.pk %}"
+                        hx-target="#causa-panel-{{ causa.pk }}"
+                        hx-swap="outerHTML">
+                  <i class="bi bi-download me-1" aria-hidden="true"></i>Importar de agenda
+                </button>
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        hx-post="{% url 'core:tablero_toggle_inactiva' causa.pk %}"
+                        hx-target="#causa-panel-{{ causa.pk }}"
+                        hx-swap="outerHTML">
+                  <i class="bi {% if causa.inactiva_tablero %}bi-eye{% else %}bi-eye-slash{% endif %} me-1" aria-hidden="true"></i>
+                  {% if causa.inactiva_tablero %}Reactivar{% else %}Marcar inactiva{% endif %}
+                </button>
+                <a href="{% url 'core:causa_eliminar' causa.pk %}" class="btn btn-sm btn-outline-danger">
+                  <i class="bi bi-trash me-1" aria-hidden="true"></i>Eliminar
+                </a>
+              </div>
+              <div class="dropdown d-md-none">
                 <button class="btn btn-sm btn-outline-secondary"
                         type="button"
                         data-bs-toggle="dropdown"
@@ -314,7 +181,7 @@
                             hx-target="#causa-panel-{{ causa.pk }}"
                             hx-swap="outerHTML">
                       <i class="bi {% if causa.inactiva_tablero %}bi-eye{% else %}bi-eye-slash{% endif %} me-2"></i>
-                      {% if causa.inactiva_tablero %}Reactivar causa{% else %}Marcar inactiva (gris){% endif %}
+                      {% if causa.inactiva_tablero %}Reactivar causa{% else %}Marcar inactiva{% endif %}
                     </button>
                   </li>
                   <li><hr class="dropdown-divider" /></li>
@@ -332,38 +199,61 @@
         <div class="tablero-main-body">
           <div class="celdas-lista" data-causa-pk="{{ causa.pk }}">
             {% for celda in celdas %}
-              <div class="celda-card celda-{{ celda.color }}"
-                   role="button"
-                   tabindex="0"
-                   data-bs-toggle="modal"
-                   data-bs-target="#modalDetalleCelda"
-                   data-celda-pk="{{ celda.pk }}"
-                   data-celda-causa-pk="{{ causa.pk }}"
-                   data-celda-titulo="{{ celda.titulo }}"
-                   data-celda-descripcion="{{ celda.descripcion }}"
-                   data-celda-fecha="{{ celda.fecha|date:'Y-m-d'|default:'' }}"
-                   data-celda-color="{{ celda.color }}"
-                   data-celda-causa="{{ causa }}">
+              <article class="celda-card celda-{{ celda.color }}"
+                       data-celda-pk="{{ celda.pk }}">
                 <div class="d-flex align-items-start gap-2">
-                  <span class="celda-dot celda-dot-{{ celda.color }}" aria-hidden="true"></span>
-                  <div class="flex-grow-1">
-                    <div class="fw-medium">{{ celda.titulo }}</div>
-                    {% if celda.descripcion and celda.descripcion != celda.titulo %}
-                      <div class="small opacity-75 mt-1 text-truncate" style="max-width: 720px;">
-                        {{ celda.descripcion }}
+                  <button type="button"
+                          class="celda-abrir-btn flex-grow-1 min-w-0 text-start border-0 bg-transparent p-0 text-reset"
+                          data-bs-toggle="modal"
+                          data-bs-target="#modalDetalleCelda"
+                          data-celda-pk="{{ celda.pk }}"
+                          data-celda-causa-pk="{{ causa.pk }}"
+                          data-celda-titulo="{{ celda.titulo }}"
+                          data-celda-descripcion="{{ celda.descripcion }}"
+                          data-celda-fecha="{{ celda.fecha|date:'Y-m-d'|default:'' }}"
+                          data-celda-color="{{ celda.color }}"
+                          data-celda-causa="{{ causa }}">
+                    <div class="d-flex align-items-start gap-2">
+                      <span class="celda-dot celda-dot-{{ celda.color }}" aria-hidden="true"></span>
+                      <div class="flex-grow-1 min-w-0">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                          <span class="fw-medium">{{ celda.titulo }}</span>
+                          <span class="celda-estado-badge">{{ celda.get_color_display }}</span>
+                        </div>
+                        {% if celda.descripcion and celda.descripcion != celda.titulo %}
+                          <div class="small opacity-75 mt-1 text-truncate">
+                            {{ celda.descripcion }}
+                          </div>
+                        {% endif %}
+                        {% if celda.fecha %}
+                          <div class="celda-fecha mt-1">
+                            <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>{{ celda.fecha|date:"d/m/Y" }}
+                          </div>
+                        {% endif %}
                       </div>
-                    {% endif %}
-                    {% if celda.fecha %}
-                      <div class="celda-fecha mt-1">
-                        <i class="bi bi-calendar-event me-1"></i>{{ celda.fecha|date:"d/m/Y" }}
-                      </div>
-                    {% endif %}
+                    </div>
+                  </button>
+                  <div class="celda-mover-controles d-flex align-items-center gap-1 flex-shrink-0" role="group" aria-label="Reordenar pendiente">
+                    <button type="button"
+                            class="btn btn-sm btn-link p-0 text-reset celda-mover-btn"
+                            data-dir="-1"
+                            aria-label="Subir pendiente {{ celda.titulo }}"
+                            title="Subir pendiente">
+                      <i class="bi bi-arrow-up-short" aria-hidden="true"></i>
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-link p-0 text-reset celda-mover-btn"
+                            data-dir="1"
+                            aria-label="Bajar pendiente {{ celda.titulo }}"
+                            title="Bajar pendiente">
+                      <i class="bi bi-arrow-down-short" aria-hidden="true"></i>
+                    </button>
                   </div>
                 </div>
-              </div>
+              </article>
             {% empty %}
               <div class="text-muted text-center py-5">
-                Sin pendientes en esta causa. Usá <strong>Agregar celda</strong> o <strong>Importar de agenda</strong>.
+                Sin pendientes en esta causa. Usá <strong>Agregar pendiente</strong> o <strong>Importar de agenda</strong>.
               </div>
             {% endfor %}
           </div>
@@ -373,9 +263,7 @@
 
     {% partialdef toggle_inactiva_oob %}
       {% include "core/tablero.html#causa_panel" with causa=causa celdas=celdas activa=True %}
-      {% with total_celdas=celdas|length %}
-        {% include "core/tablero.html#indice_item" with causa=causa total_celdas=total_celdas activa=True oob=True %}
-      {% endwith %}
+      {% include "core/tablero.html#indice_item" with causa=causa pendientes_count=pendientes_count activa=True oob=True %}
     {% endpartialdef %}
   {% endif %}
 
@@ -393,12 +281,33 @@
               hx-on::after-request="if(event.detail.successful){ this.reset(); bootstrap.Modal.getInstance(document.getElementById('modalCrearCelda'))?.hide(); }">
           {% csrf_token %}
           <div class="modal-header">
-            <h5 class="modal-title" id="modalCrearCeldaLabel">Nueva celda en tablero</h5>
+            <h5 class="modal-title" id="modalCrearCeldaLabel">Nuevo pendiente en el tablero</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
           </div>
           <div class="modal-body">
             <p class="small text-muted mb-3" id="crearCeldaCausaNombre"></p>
-            {{ form_celda.as_p }}
+            <div class="mb-3">
+              <label for="crearTitulo" class="form-label">Descripción breve</label>
+              <input type="text" class="form-control" id="crearTitulo" name="titulo" required />
+            </div>
+            <div class="mb-3">
+              <label for="crearDescripcion" class="form-label">Detalle completo</label>
+              <textarea class="form-control" id="crearDescripcion" name="descripcion" rows="3"></textarea>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <label for="crearFecha" class="form-label">Fecha</label>
+                <input type="date" class="form-control" id="crearFecha" name="fecha" />
+              </div>
+              <div class="col-md-6">
+                <label for="crearColor" class="form-label">Estado</label>
+                <select class="form-select" id="crearColor" name="color">
+                  {% for val, label in colores %}
+                    <option value="{{ val }}">{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
             <div class="form-text">Al guardar, también se creará un evento en la agenda de esta causa.</div>
           </div>
           <div class="modal-footer">
@@ -415,7 +324,7 @@
     <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="modalDetalleCeldaLabel">Detalle de celda</h5>
+          <h5 class="modal-title" id="modalDetalleCeldaLabel">Detalle del pendiente</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
         </div>
         <div class="modal-body">
@@ -443,7 +352,7 @@
                 <input type="date" class="form-control" id="detalleFecha" name="fecha" />
               </div>
               <div class="col-md-6">
-                <label for="detalleColor" class="form-label">Estado / Color</label>
+                <label for="detalleColor" class="form-label">Estado</label>
                 <select class="form-select" id="detalleColor" name="color">
                   {% for val, label in colores %}
                     <option value="{{ val }}">{{ label }}</option>
@@ -459,7 +368,8 @@
                       hx-post=""
                       hx-target=""
                       hx-swap="outerHTML"
-                      hx-confirm="¿Eliminar esta celda del tablero?"
+                      hx-disabled-elt="this"
+                      hx-confirm="¿Eliminar este pendiente del tablero? También se eliminará el evento vinculado en la agenda."
                       hx-on::after-request="if(event.detail.successful) bootstrap.Modal.getInstance(document.getElementById('modalDetalleCelda'))?.hide();">
                 Eliminar
               </button>
@@ -478,30 +388,49 @@
     const csrfToken = "{{ csrf_token }}";
     const causasIndice = document.getElementById("causasIndice");
 
+    function capturarSnapshot(contenedor, selector) {
+      return Array.from(contenedor.querySelectorAll(selector));
+    }
+
+    function restaurarSnapshot(contenedor, elementos) {
+      elementos.forEach((el) => contenedor.appendChild(el));
+    }
+
     function inicializarSortableCeldas(panel) {
       const lista = panel?.querySelector(".celdas-lista");
       if (!lista || lista.dataset.sortableInit === "1" || typeof Sortable === "undefined") {
         return;
       }
       lista.dataset.sortableInit = "1";
+      let snapshotCeldas = [];
       Sortable.create(lista, {
         animation: 150,
         draggable: ".celda-card",
+        onStart: () => {
+          snapshotCeldas = capturarSnapshot(lista, ".celda-card");
+        },
         onEnd: () => {
           const causaPk = lista.getAttribute("data-causa-pk");
           const orden = Array.from(lista.querySelectorAll(".celda-card"))
             .map((el) => el.getAttribute("data-celda-pk"));
-          guardarOrden("{% url 'core:tablero_reordenar_celdas_json' %}", {
-            causa_pk: causaPk,
-            orden,
-          });
+          guardarOrden(
+            "{% url 'core:tablero_reordenar_celdas_json' %}",
+            { causa_pk: causaPk, orden },
+            () => restaurarSnapshot(lista, snapshotCeldas),
+          );
         },
       });
     }
 
     function seleccionarCausa(causaPk, scrollEnMovil = false) {
       document.querySelectorAll(".causa-item").forEach((item) => {
-        item.classList.toggle("active", item.getAttribute("data-causa-pk") === causaPk);
+        const esActiva = item.getAttribute("data-causa-pk") === causaPk;
+        item.classList.toggle("active", esActiva);
+        if (esActiva) {
+          item.setAttribute("aria-current", "true");
+        } else {
+          item.removeAttribute("aria-current");
+        }
       });
       document.querySelectorAll(".causa-panel").forEach((panel) => {
         const esActiva = panel.getAttribute("data-panel-causa-pk") === causaPk;
@@ -515,6 +444,11 @@
       });
       try {
         localStorage.setItem("tablero_causa_activa", causaPk);
+      } catch {}
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("causa", causaPk);
+        history.replaceState(null, "", url.pathname + url.search);
       } catch {}
       if (scrollEnMovil && window.innerWidth < 992) {
         document.querySelector(".tablero-main")?.scrollIntoView({
@@ -530,31 +464,62 @@
       if (item) seleccionarCausa(item.getAttribute("data-causa-pk"), true);
     });
     causasIndice?.addEventListener("keydown", (e) => {
+      const item = e.target.closest(".causa-item");
+      if (!item) return;
       if (e.key === "Enter" || e.key === " ") {
-        const item = e.target.closest(".causa-item");
-        if (item) {
-          e.preventDefault();
-          seleccionarCausa(item.getAttribute("data-causa-pk"), true);
+        e.preventDefault();
+        seleccionarCausa(item.getAttribute("data-causa-pk"), true);
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const visibles = Array.from(causasIndice.querySelectorAll(".causa-item:not(.d-none)"));
+        const idx = visibles.indexOf(item);
+        const siguiente = e.key === "ArrowDown" ? visibles[idx + 1] : visibles[idx - 1];
+        if (siguiente) {
+          siguiente.focus();
+          seleccionarCausa(siguiente.getAttribute("data-causa-pk"));
         }
       }
     });
 
-    document.querySelector(".tablero-main")?.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        const card = e.target.closest(".celda-card");
-        if (card) {
-          e.preventDefault();
-          card.click();
-        }
+    const tableroMain = document.querySelector(".tablero-main");
+    tableroMain?.addEventListener("click", (e) => {
+      const btnMover = e.target.closest(".celda-mover-btn");
+      if (!btnMover) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const card = btnMover.closest(".celda-card");
+      const lista = card?.closest(".celdas-lista");
+      if (!card || !lista) return;
+      const dir = parseInt(btnMover.getAttribute("data-dir") || "0", 10);
+      const snapshot = capturarSnapshot(lista, ".celda-card");
+      const cards = snapshot;
+      const idx = cards.indexOf(card);
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= cards.length) return;
+      if (dir < 0) {
+        lista.insertBefore(card, cards[targetIdx]);
+      } else {
+        lista.insertBefore(card, cards[targetIdx].nextSibling);
       }
+      btnMover.focus();
+      const causaPk = lista.getAttribute("data-causa-pk");
+      const orden = Array.from(lista.querySelectorAll(".celda-card"))
+        .map((el) => el.getAttribute("data-celda-pk"));
+      guardarOrden(
+        "{% url 'core:tablero_reordenar_celdas_json' %}",
+        { causa_pk: causaPk, orden },
+        () => restaurarSnapshot(lista, snapshot),
+      );
     });
 
-    let guardada = null;
-    try {
-      guardada = localStorage.getItem("tablero_causa_activa");
-    } catch {}
-    if (guardada && document.querySelector(`.causa-item[data-causa-pk="${guardada}"]`)) {
-      seleccionarCausa(guardada);
+    let causaInicial = new URLSearchParams(window.location.search).get("causa");
+    if (!causaInicial) {
+      try {
+        causaInicial = localStorage.getItem("tablero_causa_activa");
+      } catch {}
+    }
+    if (causaInicial && document.querySelector(`.causa-item[data-causa-pk="${causaInicial}"]`)) {
+      seleccionarCausa(causaInicial);
     }
 
     // Filtrado en el índice lateral
@@ -589,6 +554,20 @@
       }
       if (sinResultadosIndice) {
         sinResultadosIndice.classList.toggle("d-none", visibles > 0);
+      }
+      const panelSinResultados = document.getElementById("panelSinResultadosTablero");
+      if (visibles === 0) {
+        document.querySelectorAll(".causa-panel").forEach((p) => p.classList.add("d-none"));
+        panelSinResultados?.classList.remove("d-none");
+      } else {
+        panelSinResultados?.classList.add("d-none");
+        const activaVisible = document.querySelector(".causa-item.active:not(.d-none)");
+        if (!activaVisible) {
+          const primeraVisible = document.querySelector(".causa-item:not(.d-none)");
+          if (primeraVisible) {
+            seleccionarCausa(primeraVisible.getAttribute("data-causa-pk"));
+          }
+        }
       }
     }
 
@@ -640,6 +619,7 @@
 
     // Atajo "/" para enfocar el buscador y "Escape" para limpiar
     document.addEventListener("keydown", (e) => {
+      if (document.querySelector(".modal.show")) return;
       const tag = document.activeElement?.tagName;
       if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
         e.preventDefault();
@@ -666,24 +646,35 @@
       }
     }
 
-    function guardarOrden(url, payload) {
+    function guardarOrden(url, payload, revertir = null) {
       mostrarEstado("Guardando…");
       if (typeof htmx !== "undefined") {
         htmx
           .ajax("POST", url, { values: payload, swap: "none" })
           .then(() => mostrarEstado("Guardado"))
-          .catch(() => mostrarEstado("Error al guardar", true));
+          .catch(() => {
+            if (typeof revertir === "function") revertir();
+            mostrarEstado("Error al guardar", true);
+          });
       }
     }
 
     if (causasIndice && typeof Sortable !== "undefined") {
+      let snapshotCausas = [];
       Sortable.create(causasIndice, {
         animation: 150,
         draggable: ".causa-item",
+        onStart: () => {
+          snapshotCausas = capturarSnapshot(causasIndice, ".causa-item");
+        },
         onEnd: () => {
           const orden = Array.from(causasIndice.querySelectorAll(".causa-item"))
             .map((el) => el.getAttribute("data-causa-pk"));
-          guardarOrden("{% url 'core:tablero_reordenar_columnas_json' %}", { orden });
+          guardarOrden(
+            "{% url 'core:tablero_reordenar_columnas_json' %}",
+            { orden },
+            () => restaurarSnapshot(causasIndice, snapshotCausas),
+          );
         },
       });
     }

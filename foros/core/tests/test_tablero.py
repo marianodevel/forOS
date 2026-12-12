@@ -1,5 +1,6 @@
 from datetime import date
 from datetime import datetime
+from http import HTTPStatus
 
 import pytest
 from django.urls import reverse
@@ -274,3 +275,31 @@ def test_tablero_crud_y_orden_via_htmx(client):
     )
     assert resp_del.status_code == 200
     assert not CeldaTablero.objects.filter(pk=celda.pk).exists()
+
+
+def test_tablero_cuenta_solo_celdas_rojas_como_pendientes(client) -> None:
+    user = UserFactory(is_superuser=True)
+    client.force_login(user)
+    causa = Causa.objects.create(numero="300/2026", caratula="Lopez c/ Diaz")
+    CeldaTablero.objects.create(
+        causa=causa,
+        titulo="Pendiente real",
+        color=ColorTablero.ROJO,
+    )
+    CeldaTablero.objects.create(
+        causa=causa,
+        titulo="Ya completada",
+        color=ColorTablero.VERDE,
+    )
+    CeldaTablero.objects.create(
+        causa=causa,
+        titulo="Archivada",
+        color=ColorTablero.GRIS,
+    )
+
+    resp = client.get(reverse("core:tablero_causas"))
+
+    assert resp.status_code == HTTPStatus.OK
+    causas = list(resp.context["causas"])
+    assert causas[0].pendientes_count == 1
+    assert 'data-celdas-count="1"' in resp.content.decode()

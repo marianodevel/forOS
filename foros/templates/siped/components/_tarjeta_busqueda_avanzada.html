@@ -29,52 +29,55 @@
           </div>
         </div>
 
-        <div class="mb-2">
+        <div class="mb-3">
           <label for="{{ form_busqueda.texto.id_for_label }}" class="form-label small mb-1 fw-bold">Carátula</label>
           {{ form_busqueda.texto }}
         </div>
 
-        <div class="mb-2">
-          <label for="{{ form_busqueda.abogado.id_for_label }}" class="form-label small mb-1 fw-bold">Abogado / Profesional</label>
-          {{ form_busqueda.abogado }}
-        </div>
+        <details class="mb-3">
+          <summary class="small fw-semibold mb-2">Más criterios de búsqueda</summary>
+          <div class="mb-2 pt-1">
+            <label for="{{ form_busqueda.abogado.id_for_label }}" class="form-label small mb-1 fw-bold">Abogado / Profesional</label>
+            {{ form_busqueda.abogado }}
+          </div>
 
-        <div class="row g-2 mb-2">
-          <div class="col-4">
-            <label for="{{ form_busqueda.dnij.id_for_label }}" class="form-label small mb-1 fw-bold">DNI</label>
-            {{ form_busqueda.dnij }}
+          <div class="row g-2 mb-2">
+            <div class="col-4">
+              <label for="{{ form_busqueda.dnij.id_for_label }}" class="form-label small mb-1 fw-bold">DNI</label>
+              {{ form_busqueda.dnij }}
+            </div>
+            <div class="col-4">
+              <label for="{{ form_busqueda.apellidoj.id_for_label }}" class="form-label small mb-1 fw-bold">Apellido</label>
+              {{ form_busqueda.apellidoj }}
+            </div>
+            <div class="col-4">
+              <label for="{{ form_busqueda.nombresj.id_for_label }}" class="form-label small mb-1 fw-bold">Nombre</label>
+              {{ form_busqueda.nombresj }}
+            </div>
           </div>
-          <div class="col-4">
-            <label for="{{ form_busqueda.apellidoj.id_for_label }}" class="form-label small mb-1 fw-bold">Apellido</label>
-            {{ form_busqueda.apellidoj }}
-          </div>
-          <div class="col-4">
-            <label for="{{ form_busqueda.nombresj.id_for_label }}" class="form-label small mb-1 fw-bold">Nombre</label>
-            {{ form_busqueda.nombresj }}
-          </div>
-        </div>
 
-        <div class="row g-2 mb-2">
-          <div class="col-6">
-            <label for="{{ form_busqueda.id_localidad.id_for_label }}" class="form-label small mb-1 fw-bold">Localidad</label>
-            {{ form_busqueda.id_localidad }}
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label for="{{ form_busqueda.id_localidad.id_for_label }}" class="form-label small mb-1 fw-bold">Localidad</label>
+              {{ form_busqueda.id_localidad }}
+            </div>
+            <div class="col-6">
+              <label for="{{ form_busqueda.id_dependencia.id_for_label }}" class="form-label small mb-1 fw-bold">Dependencia</label>
+              {{ form_busqueda.id_dependencia }}
+            </div>
           </div>
-          <div class="col-6">
-            <label for="{{ form_busqueda.id_dependencia.id_for_label }}" class="form-label small mb-1 fw-bold">Dependencia</label>
-            {{ form_busqueda.id_dependencia }}
-          </div>
-        </div>
 
-        <div class="row g-2 mb-3">
-          <div class="col-6">
-            <label for="{{ form_busqueda.filtro_archivados.id_for_label }}" class="form-label small mb-1 fw-bold">Filtro Estado</label>
-            {{ form_busqueda.filtro_archivados }}
+          <div class="row g-2">
+            <div class="col-6">
+              <label for="{{ form_busqueda.filtro_archivados.id_for_label }}" class="form-label small mb-1 fw-bold">Filtro Estado</label>
+              {{ form_busqueda.filtro_archivados }}
+            </div>
+            <div class="col-6">
+              <label for="{{ form_busqueda.organismo_origen.id_for_label }}" class="form-label small mb-1 fw-bold">Origen</label>
+              {{ form_busqueda.organismo_origen }}
+            </div>
           </div>
-          <div class="col-6">
-            <label for="{{ form_busqueda.organismo_origen.id_for_label }}" class="form-label small mb-1 fw-bold">Origen</label>
-            {{ form_busqueda.organismo_origen }}
-          </div>
-        </div>
+        </details>
 
         {% comment %}R8: contenedor invisible con el JSON de dependencias inyectado desde la view{% endcomment %}
         <div id="dependencias-data"
@@ -83,8 +86,8 @@
         </div>
 
         <div class="d-grid mb-3">
-          <button type="submit" class="btn btn-primary btn-sm">
-            <i class="bi bi-search me-1" aria-hidden="true"></i> Ejecutar Búsqueda y Generar Reporte
+          <button type="submit" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-search me-1" aria-hidden="true"></i> Ejecutar búsqueda y generar reporte
           </button>
         </div>
       </form>
@@ -101,6 +104,7 @@
     </div>
 
     <div id="contenedor-lista-busquedas"
+         tabindex="0"
          class="border rounded p-2 bg-body-tertiary siped-scroll-sm"
          hx-get="{% url 'siped:fragmento_busquedas' %}"
          hx-trigger="actualizar_listas from:body">

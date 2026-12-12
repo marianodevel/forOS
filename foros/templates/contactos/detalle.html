@@ -1,84 +1,118 @@
 {% extends "base_app.html" %}
 
-{% block title %}{{ contacto.nombre }}{% endblock title %}
+{% block title %}{{ contacto.nombre }} — foros{% endblock title %}
 
 {% block content %}
+  <nav aria-label="Ruta de navegación" class="mb-2">
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item">
+        <a href="{% url 'contactos:lista' %}" class="text-decoration-none">Contactos</a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">{{ contacto.nombre }}</li>
+    </ol>
+  </nav>
+
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0">
-      {{ contacto.nombre }}
-      <span class="text-body-secondary fs-6">{{ contacto.get_tipo_display }}</span>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h1 class="h3 mb-0">{{ contacto.nombre }}</h1>
+      <span class="badge bg-body-secondary text-body border">{{ contacto.get_tipo_display }}</span>
       {% if not contacto.es_institucional and not contacto.activo %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}
-    </h1>
+    </div>
     <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-outline-secondary" href="{% url 'contactos:editar' contacto.pk %}">Editar</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'contactos:editar' contacto.pk %}">
+        <i class="bi bi-pencil me-1" aria-hidden="true"></i>Editar
+      </a>
       {% if not contacto.es_institucional %}
         <form method="post" action="{% url 'contactos:cambiar_estado' contacto.pk %}">
           {% csrf_token %}
-          <button class="btn btn-outline-secondary" type="submit">
+          <button class="btn btn-outline-secondary btn-sm" type="submit">
             {% if contacto.activo %}Desactivar{% else %}Activar{% endif %}
           </button>
         </form>
       {% endif %}
-      <a class="btn btn-outline-danger" href="{% url 'contactos:eliminar' contacto.pk %}">Eliminar</a>
+      <a class="btn btn-outline-danger btn-sm" href="{% url 'contactos:eliminar' contacto.pk %}">
+        <i class="bi bi-trash me-1" aria-hidden="true"></i>Eliminar
+      </a>
     </div>
   </div>
 
-  {% if contacto.tipo == "cliente" and contacto.cliente %}
-    <dl class="row">
-      <dt class="col-sm-3">DNI</dt>
-      <dd class="col-sm-9">{{ contacto.cliente.dni|default:"—" }}</dd>
-      <dt class="col-sm-3">CUIL</dt>
-      <dd class="col-sm-9">{{ contacto.cliente.cuil|default:"—" }}</dd>
-      <dt class="col-sm-3">Empleadora</dt>
-      <dd class="col-sm-9">
-        {% if contacto.cliente.empleadora %}
-          <a href="{% url 'contactos:detalle' contacto.cliente.empleadora.pk %}">{{ contacto.cliente.empleadora.nombre }}</a>
-        {% else %}
-          —
+  {% if contacto.tipo == "cliente" and contacto.cliente or contacto.tipo == "contraparte" and contacto.contraparte or contacto.tipo == "juzgado" and contacto.juzgado or contacto.tipo == "perito" and contacto.perito or contacto.notas %}
+    <section class="card mb-4" aria-label="Datos del contacto">
+      <div class="card-body">
+        {% if contacto.tipo == "cliente" and contacto.cliente %}
+          <div class="row g-3">
+            <div class="col-sm-4">
+              <div class="causa-meta-label">DNI</div>
+              <div class="causa-meta-value font-mono-data">{{ contacto.cliente.dni|default:"—" }}</div>
+            </div>
+            <div class="col-sm-4">
+              <div class="causa-meta-label">CUIL</div>
+              <div class="causa-meta-value font-mono-data">{{ contacto.cliente.cuil|default:"—" }}</div>
+            </div>
+            <div class="col-sm-4">
+              <div class="causa-meta-label">Empleadora</div>
+              <div class="causa-meta-value">
+                {% if contacto.cliente.empleadora %}
+                  <a href="{% url 'contactos:detalle' contacto.cliente.empleadora.pk %}">{{ contacto.cliente.empleadora.nombre }}</a>
+                {% else %}
+                  —
+                {% endif %}
+              </div>
+            </div>
+          </div>
         {% endif %}
-      </dd>
-    </dl>
+
+        {% if contacto.tipo == "contraparte" and contacto.contraparte %}
+          <div class="row g-3">
+            <div class="col-sm-4">
+              <div class="causa-meta-label">DNI</div>
+              <div class="causa-meta-value font-mono-data">{{ contacto.contraparte.dni|default:"—" }}</div>
+            </div>
+          </div>
+        {% endif %}
+
+        {% if contacto.tipo == "juzgado" and contacto.juzgado %}
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <div class="causa-meta-label">Instancia</div>
+              <div class="causa-meta-value">{{ contacto.juzgado.instancia|default:"—" }}</div>
+            </div>
+            <div class="col-sm-6">
+              <div class="causa-meta-label">Fuero</div>
+              <div class="causa-meta-value">{{ contacto.juzgado.fuero|default:"—" }}</div>
+            </div>
+          </div>
+        {% endif %}
+
+        {% if contacto.tipo == "perito" and contacto.perito %}
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <div class="causa-meta-label">Especialidad</div>
+              <div class="causa-meta-value">{{ contacto.perito.especialidad|default:"—" }}</div>
+            </div>
+          </div>
+        {% endif %}
+
+        {% if contacto.notas %}
+          <hr class="my-3" />
+          <div class="causa-meta-label">Notas</div>
+          <p class="mb-0 small">{{ contacto.notas|linebreaksbr }}</p>
+        {% endif %}
+      </div>
+    </section>
   {% endif %}
 
-  {% if contacto.tipo == "contraparte" and contacto.contraparte %}
-    <dl class="row">
-      <dt class="col-sm-3">DNI</dt>
-      <dd class="col-sm-9">{{ contacto.contraparte.dni|default:"—" }}</dd>
-    </dl>
-  {% endif %}
-
-  {% if contacto.tipo == "juzgado" and contacto.juzgado %}
-    <dl class="row">
-      <dt class="col-sm-3">Instancia</dt>
-      <dd class="col-sm-9">{{ contacto.juzgado.instancia|default:"—" }}</dd>
-      <dt class="col-sm-3">Fuero</dt>
-      <dd class="col-sm-9">{{ contacto.juzgado.fuero|default:"—" }}</dd>
-    </dl>
-  {% endif %}
-
-  {% if contacto.tipo == "perito" and contacto.perito %}
-    <dl class="row">
-      <dt class="col-sm-3">Especialidad</dt>
-      <dd class="col-sm-9">{{ contacto.perito.especialidad|default:"—" }}</dd>
-    </dl>
-  {% endif %}
-
-  {% if contacto.notas %}
-    <h2 class="h5">Notas</h2>
-    <p>{{ contacto.notas|linebreaksbr }}</p>
-  {% endif %}
-
-  <h2 class="h5 mt-4">Domicilios</h2>
+  <h2 class="h5">Domicilios</h2>
   <ul class="list-group mb-4">
     {% for domicilio in contacto.domicilios.all %}
       <li class="list-group-item">
-        <span class="badge text-bg-light">{{ domicilio.get_tipo_display }}</span>
+        <span class="badge bg-body-secondary text-body border">{{ domicilio.get_tipo_display }}</span>
         {{ domicilio }}
         {% if domicilio.localidad %}, {{ domicilio.localidad }}{% endif %}
         {% if domicilio.provincia %}, {{ domicilio.provincia }}{% endif %}
       </li>
     {% empty %}
-      <li class="list-group-item">Sin domicilios cargados.</li>
+      <li class="list-group-item text-body-secondary">Sin domicilios cargados.</li>
     {% endfor %}
   </ul>
 
@@ -86,12 +120,18 @@
   <ul class="list-group mb-4">
     {% for medio in contacto.medios.all %}
       <li class="list-group-item">
-        <span class="badge text-bg-light">{{ medio.get_tipo_display }}</span>
-        {{ medio.valor }}
+        <span class="badge bg-body-secondary text-body border">{{ medio.get_tipo_display }}</span>
+        {% if medio.tipo == "email" %}
+          <a href="mailto:{{ medio.valor }}">{{ medio.valor }}</a>
+        {% elif medio.tipo == "telefono" %}
+          <a href="tel:{{ medio.valor|cut:' ' }}" class="font-mono-data">{{ medio.valor }}</a>
+        {% else %}
+          {{ medio.valor }}
+        {% endif %}
         {% if medio.etiqueta %}<span class="text-body-secondary">({{ medio.etiqueta }})</span>{% endif %}
       </li>
     {% empty %}
-      <li class="list-group-item">Sin datos de contacto cargados.</li>
+      <li class="list-group-item text-body-secondary">Sin datos de contacto cargados.</li>
     {% endfor %}
   </ul>
 
@@ -100,7 +140,7 @@
     <ul class="list-group mb-4">
       {% for matricula in contacto.matriculas.all %}
         <li class="list-group-item">
-          {{ matricula.colegio }} ({{ matricula.jurisdiccion }}) — Tomo {{ matricula.tomo }}, Folio {{ matricula.folio }}
+          {{ matricula.colegio }} ({{ matricula.jurisdiccion }}) — <span class="font-mono-data">Tomo {{ matricula.tomo }}, Folio {{ matricula.folio }}</span>
         </li>
       {% endfor %}
     </ul>
@@ -110,10 +150,10 @@
     <h2 class="h5">Secretarías</h2>
     <ul class="list-group mb-4">
       {% for secretaria in contacto.secretarias.all %}
-        <li class="list-group-item">
-          {{ secretaria.nombre }}
-          {% if secretaria.email %}<span class="text-body-secondary">{{ secretaria.email }}</span>{% endif %}
-          {% if secretaria.telefono %}<span class="text-body-secondary">{{ secretaria.telefono }}</span>{% endif %}
+        <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
+          <span>{{ secretaria.nombre }}</span>
+          {% if secretaria.email %}<a href="mailto:{{ secretaria.email }}" class="small">{{ secretaria.email }}</a>{% endif %}
+          {% if secretaria.telefono %}<a href="tel:{{ secretaria.telefono|cut:' ' }}" class="small font-mono-data">{{ secretaria.telefono }}</a>{% endif %}
         </li>
       {% endfor %}
     </ul>
@@ -125,11 +165,11 @@
       <li class="list-group-item d-flex justify-content-between align-items-center">
         <span>
           <a href="{% url 'core:causa_detalle' vinculo.causa.pk %}">{{ vinculo.causa }}</a>
-          <span class="badge text-bg-light">{{ vinculo.rol }}</span>
+          <span class="badge bg-body-secondary text-body border ms-1">{{ vinculo.rol }}</span>
         </span>
       </li>
     {% empty %}
-      <li class="list-group-item">Sin causas vinculadas.</li>
+      <li class="list-group-item text-body-secondary">Sin causas vinculadas.</li>
     {% endfor %}
   </ul>
 {% endblock content %}

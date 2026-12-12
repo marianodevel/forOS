@@ -4,7 +4,7 @@
     <span class="badge bg-body-secondary text-body border">Registrados: {{ total_maestro|default:"0" }}</span>
   </div>
   <div class="card-body">
-    <p class="small text-muted mb-3">Obtiene el catálogo inicial de sus expedientes. Requerido como primer paso.</p>
+    <p class="small text-muted mb-3">Obtiene el catálogo inicial de tus expedientes. Requerido como primer paso.</p>
 
     <div class="mb-3">
       {% include 'siped/_fragmento_estado.html' with id_fase='fase_1' estado=estados_tareas.fase_1 %}
@@ -16,13 +16,13 @@
           aria-labelledby="titulo-sync-maestra">
       {% csrf_token %}
       <div class="d-grid gap-2">
-        <button type="submit" class="btn btn-secondary btn-sm">
-          <i class="bi bi-cloud-download me-1" aria-hidden="true"></i> Iniciar Sincronización Maestra
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="bi bi-cloud-download me-1" aria-hidden="true"></i> Iniciar sincronización maestra
         </button>
 
         {% if total_maestro > 0 %}
           <a href="{% url 'siped:exportar_maestro' %}" class="btn btn-outline-success btn-sm">
-            <i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i> Descargar Lista Completa (CSV)
+            <i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i> Descargar lista completa (CSV)
           </a>
         {% endif %}
       </div>

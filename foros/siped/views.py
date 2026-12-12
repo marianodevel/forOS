@@ -426,6 +426,17 @@ def _novedades_con_movimientos(usuario):
     ]
 
 
+def _estado_sesion_contexto(usuario: str) -> dict:
+    """Devuelve vigencia y último polling de la sesión SIPED sin ir a la red."""
+    sesion = SesionSIPED.objects.filter(username_intranet=usuario).first()
+    return {
+        "sesion_activa": (
+            None if sesion is None else sesion.estado == SesionSIPED.Estado.ACTIVA
+        ),
+        "ultimo_polling": sesion.ultimo_polling if sesion else None,
+    }
+
+
 @siped_login_required
 def indice(request):
     """Pestaña de novedades: cambios detectados por el polling automático."""
@@ -435,12 +446,11 @@ def indice(request):
     # La vigencia continua es monitoreada por la tarea de polling cada 30 min
     # mediante Celery Beat, que actualiza el estado en SesionSIPED.
     # No realizamos validación remota aquí para evitar latencia de red en cada carga.
-    sesion = SesionSIPED.objects.filter(username_intranet=usuario).first()
     context = {
         "tab_activa": "novedades",
         "novedades": _novedades_con_movimientos(usuario),
-        "ultimo_polling": sesion.ultimo_polling if sesion else None,
         "username": usuario,
+        **_estado_sesion_contexto(usuario),
         **_resumen_novedades(usuario),
     }
     return render(request, "siped/index.html", context)
@@ -510,6 +520,7 @@ def sincronizar(request):
         "dependencias_json": json.dumps(
             {str(k): v for k, v in DEPENDENCIAS_POR_LOCALIDAD.items()},
         ),
+        **_estado_sesion_contexto(usuario),
         **_resumen_novedades(usuario),
     }
     return render(request, "siped/sincronizar.html", context)
@@ -1089,6 +1100,7 @@ def dashboard(request):
             "expedientes": expedientes,
             "expediente_abierto": expediente_abierto,
             "username": usuario,
+            **_estado_sesion_contexto(usuario),
             **_resumen_novedades(usuario),
         },
     )
