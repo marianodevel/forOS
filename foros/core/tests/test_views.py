@@ -367,3 +367,50 @@ def test_detalle_causa_muestra_pestana_pendientes_y_link_limpio(
     assert "Presentar alegato" in contenido
     assert f"{reverse('core:tablero_causas')}?causa={causa.pk}" in contenido
     assert "localStorage.setItem('tablero_causa_activa'" not in contenido
+
+
+def test_detalle_causa_badge_pendientes_muestra_solo_activos(
+    client,
+    user,
+    causa,
+) -> None:
+    CeldaTablero.objects.create(
+        causa=causa,
+        titulo="Urgente",
+        color=ColorTablero.ROJO,
+    )
+    CeldaTablero.objects.create(
+        causa=causa,
+        titulo="Hecho",
+        color=ColorTablero.VERDE,
+    )
+    client.force_login(user)
+
+    respuesta = client.get(reverse("core:causa_detalle", args=[causa.pk]))
+
+    assert respuesta.status_code == HTTPStatus.OK
+    contenido = respuesta.content.decode()
+    assert 'aria-label="1 pendiente activo">1</span>' in contenido
+
+
+def test_causa_lista_htmx_actualiza_limpiar_filtros_por_oob(
+    client,
+    user,
+    causa,
+) -> None:
+    client.force_login(user)
+
+    con_filtro = client.get(
+        reverse("core:causa_lista"),
+        {"q": "123"},
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+    assert 'id="causas-limpiar-filtros" hx-swap-oob="outerHTML"' in con_filtro
+    assert "Limpiar filtros" in con_filtro
+
+    sin_filtro = client.get(
+        reverse("core:causa_lista"),
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+    assert 'id="causas-limpiar-filtros" hx-swap-oob="outerHTML"' in sin_filtro
+    assert "Limpiar filtros" not in sin_filtro

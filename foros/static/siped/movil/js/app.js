@@ -168,9 +168,25 @@
         mensaje.classList.contains("success") &&
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
-        window.setTimeout(function (nodo) {
-          nodo.remove();
-        }, 5000, mensaje);
+        var timer = null;
+        var programarCierre = function (nodo) {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(function () {
+            if (!nodo.contains(document.activeElement)) {
+              nodo.remove();
+            }
+          }, 5000);
+        };
+        mensaje.addEventListener("focusin", function () {
+          window.clearTimeout(timer);
+        });
+        mensaje.addEventListener("focusout", function (evento) {
+          var nodo = evento.currentTarget;
+          if (!nodo.contains(evento.relatedTarget)) {
+            programarCierre(nodo);
+          }
+        });
+        programarCierre(mensaje);
       }
     }
   }

@@ -17,7 +17,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h1 class="h4 mb-0">Tablero de Causas</h1>
       <a href="{% url 'core:causa_crear' %}" class="btn btn-primary btn-sm">
-        <i class="bi bi-plus-lg"></i> Agregar causa
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar causa
       </a>
     </div>
     <div class="alert alert-info">
@@ -31,15 +31,18 @@
           <div class="d-flex justify-content-between align-items-center mb-2">
             <div class="d-flex align-items-center gap-2">
               <h1 class="h5 mb-0">Causas</h1>
-              <span class="badge bg-body-secondary text-body border" id="contadorCausas">{{ causas|length }}</span>
-              <span class="small text-muted d-none" id="estadoGuardadoTablero" aria-live="polite"></span>
+              <span class="badge bg-body-secondary text-body border tabular-nums"
+                    id="contadorCausas"
+                    aria-live="polite"
+                    aria-atomic="true">{{ causas|length }}</span>
+              <span class="small text-muted" id="estadoGuardadoTablero" aria-live="polite"></span>
             </div>
             <a href="{% url 'core:causa_crear' %}" class="btn btn-primary btn-sm">
-              <i class="bi bi-plus-lg"></i> Nueva
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva
             </a>
           </div>
           <div class="input-group input-group-sm mb-2">
-            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
             <input type="search"
                    class="form-control"
                    id="buscadorTablero"
@@ -88,6 +91,7 @@
            {% if oob %}hx-swap-oob="outerHTML"{% endif %}
            role="button"
            tabindex="0"
+           aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
            {% if activa %}aria-current="true"{% endif %}
            data-causa-pk="{{ causa.pk }}"
            data-inactiva="{{ causa.inactiva_tablero|yesno:'1,0' }}"
@@ -97,13 +101,13 @@
           <div class="small fw-semibold lh-sm causa-caratula-clamp" title="{{ causa.caratula }}">
             {{ causa.caratula|default:"Sin carátula" }}
           </div>
-          <span class="badge rounded-pill {% if pendientes_count > 0 %}badge-pendientes-nord{% else %}bg-body-secondary border text-body-secondary{% endif %}"
+          <span class="badge rounded-pill tabular-nums {% if pendientes_count > 0 %}badge-pendientes-nord{% else %}bg-body-secondary border text-body-secondary{% endif %}"
                 aria-label="{{ pendientes_count }} pendiente{{ pendientes_count|pluralize:'s' }}">
             {{ pendientes_count }}
           </span>
         </div>
         <div class="d-flex justify-content-between align-items-center mt-1">
-          <span class="text-muted" style="font-size: 0.75rem;">Expte. {{ causa.numero }}</span>
+          <span class="text-muted small font-mono-data">Expte. {{ causa.numero }}</span>
           {% if causa.inactiva_tablero %}
             <span class="badge text-bg-secondary">Inactiva</span>
           {% endif %}
@@ -118,14 +122,20 @@
         <div class="tablero-main-header">
           <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
             <div>
-              <a href="{% url 'core:causa_detalle' causa.pk %}"
-                 class="h5 mb-1 d-inline-block text-decoration-none text-body">
-                {{ causa.caratula|default:"Sin carátula" }}
-              </a>
-              {% if causa.inactiva_tablero %}
-                <span class="badge text-bg-secondary ms-1">Inactiva</span>
-              {% endif %}
-              <div class="text-muted small">Expte. {{ causa.numero }}</div>
+              <button type="button"
+                      class="btn btn-link btn-sm p-0 mb-1 text-decoration-none d-lg-none btn-volver-causas">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a causas
+              </button>
+              <div>
+                <a href="{% url 'core:causa_detalle' causa.pk %}"
+                   class="h5 mb-1 d-inline-block text-decoration-none text-body">
+                  {{ causa.caratula|default:"Sin carátula" }}
+                </a>
+                {% if causa.inactiva_tablero %}
+                  <span class="badge text-bg-secondary ms-1">Inactiva</span>
+                {% endif %}
+              </div>
+              <div class="text-muted small font-mono-data">Expte. {{ causa.numero }}</div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
               <button type="button"
@@ -134,21 +144,23 @@
                       data-bs-target="#modalCrearCelda"
                       data-causa-pk="{{ causa.pk }}"
                       data-causa-nombre="{{ causa }}">
-                <i class="bi bi-plus-lg"></i> Agregar pendiente
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar pendiente
               </button>
               <div class="d-none d-md-inline-flex align-items-center gap-2">
                 <button type="button"
                         class="btn btn-sm btn-outline-secondary"
                         hx-post="{% url 'core:tablero_importar_eventos' causa.pk %}"
                         hx-target="#causa-panel-{{ causa.pk }}"
-                        hx-swap="outerHTML">
+                        hx-swap="outerHTML"
+                        hx-disabled-elt="this">
                   <i class="bi bi-download me-1" aria-hidden="true"></i>Importar de agenda
                 </button>
                 <button type="button"
                         class="btn btn-sm btn-outline-secondary"
                         hx-post="{% url 'core:tablero_toggle_inactiva' causa.pk %}"
                         hx-target="#causa-panel-{{ causa.pk }}"
-                        hx-swap="outerHTML">
+                        hx-swap="outerHTML"
+                        hx-disabled-elt="this">
                   <i class="bi {% if causa.inactiva_tablero %}bi-eye{% else %}bi-eye-slash{% endif %} me-1" aria-hidden="true"></i>
                   {% if causa.inactiva_tablero %}Reactivar{% else %}Marcar inactiva{% endif %}
                 </button>
@@ -162,7 +174,7 @@
                         data-bs-toggle="dropdown"
                         aria-expanded="false"
                         aria-label="Más acciones">
-                  <i class="bi bi-three-dots-vertical"></i>
+                  <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                   <li>
@@ -170,8 +182,9 @@
                             class="dropdown-item small"
                             hx-post="{% url 'core:tablero_importar_eventos' causa.pk %}"
                             hx-target="#causa-panel-{{ causa.pk }}"
-                            hx-swap="outerHTML">
-                      <i class="bi bi-download me-2"></i>Importar de agenda
+                            hx-swap="outerHTML"
+                            hx-disabled-elt="this">
+                      <i class="bi bi-download me-2" aria-hidden="true"></i>Importar de agenda
                     </button>
                   </li>
                   <li>
@@ -179,15 +192,16 @@
                             class="dropdown-item small"
                             hx-post="{% url 'core:tablero_toggle_inactiva' causa.pk %}"
                             hx-target="#causa-panel-{{ causa.pk }}"
-                            hx-swap="outerHTML">
-                      <i class="bi {% if causa.inactiva_tablero %}bi-eye{% else %}bi-eye-slash{% endif %} me-2"></i>
+                            hx-swap="outerHTML"
+                            hx-disabled-elt="this">
+                      <i class="bi {% if causa.inactiva_tablero %}bi-eye{% else %}bi-eye-slash{% endif %} me-2" aria-hidden="true"></i>
                       {% if causa.inactiva_tablero %}Reactivar causa{% else %}Marcar inactiva{% endif %}
                     </button>
                   </li>
                   <li><hr class="dropdown-divider" /></li>
                   <li>
                     <a href="{% url 'core:causa_eliminar' causa.pk %}" class="dropdown-item small text-danger">
-                      <i class="bi bi-trash me-2"></i>Eliminar causa
+                      <i class="bi bi-trash me-2" aria-hidden="true"></i>Eliminar causa
                     </a>
                   </li>
                 </ul>
@@ -221,7 +235,7 @@
                           <span class="celda-estado-badge">{{ celda.get_color_display }}</span>
                         </div>
                         {% if celda.descripcion and celda.descripcion != celda.titulo %}
-                          <div class="small opacity-75 mt-1 text-truncate">
+                          <div class="small celda-descripcion mt-1 text-truncate">
                             {{ celda.descripcion }}
                           </div>
                         {% endif %}
@@ -237,6 +251,7 @@
                     <button type="button"
                             class="btn btn-sm btn-link p-0 text-reset celda-mover-btn"
                             data-dir="-1"
+                            {% if forloop.first %}disabled{% endif %}
                             aria-label="Subir pendiente {{ celda.titulo }}"
                             title="Subir pendiente">
                       <i class="bi bi-arrow-up-short" aria-hidden="true"></i>
@@ -244,6 +259,7 @@
                     <button type="button"
                             class="btn btn-sm btn-link p-0 text-reset celda-mover-btn"
                             data-dir="1"
+                            {% if forloop.last %}disabled{% endif %}
                             aria-label="Bajar pendiente {{ celda.titulo }}"
                             title="Bajar pendiente">
                       <i class="bi bi-arrow-down-short" aria-hidden="true"></i>
@@ -281,7 +297,7 @@
               hx-on::after-request="if(event.detail.successful){ this.reset(); bootstrap.Modal.getInstance(document.getElementById('modalCrearCelda'))?.hide(); }">
           {% csrf_token %}
           <div class="modal-header">
-            <h5 class="modal-title" id="modalCrearCeldaLabel">Nuevo pendiente en el tablero</h5>
+            <h2 class="modal-title h5" id="modalCrearCeldaLabel">Nuevo pendiente en el tablero</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
           </div>
           <div class="modal-body">
@@ -323,21 +339,21 @@
   <div class="modal fade" id="modalDetalleCelda" tabindex="-1" aria-labelledby="modalDetalleCeldaLabel" aria-hidden="true">
     <div class="modal-dialog">
       <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="modalDetalleCeldaLabel">Detalle del pendiente</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-        </div>
-        <div class="modal-body">
-          <p class="small text-muted mb-2" id="detalleCausa"></p>
-          <form method="post"
-                id="formEditarCelda"
-                action=""
-                hx-post=""
-                hx-target=""
-                hx-swap="outerHTML"
-                hx-disabled-elt="find button[type='submit']"
-                hx-on::after-request="if(event.detail.successful) bootstrap.Modal.getInstance(document.getElementById('modalDetalleCelda'))?.hide();">
-            {% csrf_token %}
+        <form method="post"
+              id="formEditarCelda"
+              action=""
+              hx-post=""
+              hx-target=""
+              hx-swap="outerHTML"
+              hx-disabled-elt="find button[type='submit']"
+              hx-on::after-request="if(event.detail.successful) bootstrap.Modal.getInstance(document.getElementById('modalDetalleCelda'))?.hide();">
+          {% csrf_token %}
+          <div class="modal-header">
+            <h2 class="modal-title h5" id="modalDetalleCeldaLabel">Detalle del pendiente</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            <p class="small text-muted mb-2" id="detalleCausa"></p>
             <div class="mb-3">
               <label for="detalleTitulo" class="form-label">Descripción breve</label>
               <input type="text" class="form-control" id="detalleTitulo" name="titulo" required />
@@ -360,22 +376,25 @@
                 </select>
               </div>
             </div>
-            <div class="d-flex justify-content-between">
-              <button type="submit" class="btn btn-primary">Guardar cambios</button>
-              <button type="button"
-                      class="btn btn-outline-danger"
-                      id="btnEliminarCelda"
-                      hx-post=""
-                      hx-target=""
-                      hx-swap="outerHTML"
-                      hx-disabled-elt="this"
-                      hx-confirm="¿Eliminar este pendiente del tablero? También se eliminará el evento vinculado en la agenda."
-                      hx-on::after-request="if(event.detail.successful) bootstrap.Modal.getInstance(document.getElementById('modalDetalleCelda'))?.hide();">
-                Eliminar
-              </button>
-            </div>
-          </form>
-        </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button"
+                    class="btn btn-outline-danger me-auto"
+                    id="btnEliminarCelda"
+                    hx-post=""
+                    hx-target=""
+                    hx-swap="outerHTML"
+                    hx-disabled-elt="this"
+                    hx-confirm="¿Eliminar este pendiente del tablero? También se eliminará el evento vinculado en la agenda."
+                    data-confirmar-titulo="Eliminar pendiente"
+                    data-confirmar-cta="Eliminar pendiente"
+                    hx-on::after-request="if(event.detail.successful) bootstrap.Modal.getInstance(document.getElementById('modalDetalleCelda'))?.hide();">
+              Eliminar
+            </button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -394,6 +413,19 @@
 
     function restaurarSnapshot(contenedor, elementos) {
       elementos.forEach((el) => contenedor.appendChild(el));
+      if (contenedor.classList.contains("celdas-lista")) {
+        actualizarBotonesOrdenCeldas(contenedor);
+      }
+    }
+
+    function actualizarBotonesOrdenCeldas(lista) {
+      const cards = Array.from(lista.querySelectorAll(".celda-card"));
+      cards.forEach((card, idx) => {
+        const btnSubir = card.querySelector('.celda-mover-btn[data-dir="-1"]');
+        const btnBajar = card.querySelector('.celda-mover-btn[data-dir="1"]');
+        if (btnSubir) btnSubir.disabled = idx === 0;
+        if (btnBajar) btnBajar.disabled = idx === cards.length - 1;
+      });
     }
 
     function inicializarSortableCeldas(panel) {
@@ -410,6 +442,7 @@
           snapshotCeldas = capturarSnapshot(lista, ".celda-card");
         },
         onEnd: () => {
+          actualizarBotonesOrdenCeldas(lista);
           const causaPk = lista.getAttribute("data-causa-pk");
           const orden = Array.from(lista.querySelectorAll(".celda-card"))
             .map((el) => el.getAttribute("data-celda-pk"));
@@ -466,7 +499,28 @@
     causasIndice?.addEventListener("keydown", (e) => {
       const item = e.target.closest(".causa-item");
       if (!item) return;
-      if (e.key === "Enter" || e.key === " ") {
+      if (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        e.preventDefault();
+        const snapshot = capturarSnapshot(causasIndice, ".causa-item");
+        const visibles = Array.from(causasIndice.querySelectorAll(".causa-item:not(.d-none)"));
+        const idx = visibles.indexOf(item);
+        const dir = e.key === "ArrowUp" ? -1 : 1;
+        const targetIdx = idx + dir;
+        if (targetIdx < 0 || targetIdx >= visibles.length) return;
+        if (dir < 0) {
+          causasIndice.insertBefore(item, visibles[targetIdx]);
+        } else {
+          causasIndice.insertBefore(item, visibles[targetIdx].nextSibling);
+        }
+        item.focus();
+        const orden = Array.from(causasIndice.querySelectorAll(".causa-item"))
+          .map((el) => el.getAttribute("data-causa-pk"));
+        guardarOrden(
+          "{% url 'core:tablero_reordenar_columnas_json' %}",
+          { orden },
+          () => restaurarSnapshot(causasIndice, snapshot),
+        );
+      } else if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         seleccionarCausa(item.getAttribute("data-causa-pk"), true);
       } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -483,8 +537,16 @@
 
     const tableroMain = document.querySelector(".tablero-main");
     tableroMain?.addEventListener("click", (e) => {
+      if (e.target.closest(".btn-volver-causas")) {
+        document.querySelector(".tablero-sidebar")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+        document.getElementById("buscadorTablero")?.focus();
+        return;
+      }
       const btnMover = e.target.closest(".celda-mover-btn");
-      if (!btnMover) return;
+      if (!btnMover || btnMover.disabled) return;
       e.preventDefault();
       e.stopPropagation();
       const card = btnMover.closest(".celda-card");
@@ -501,7 +563,12 @@
       } else {
         lista.insertBefore(card, cards[targetIdx].nextSibling);
       }
-      btnMover.focus();
+      actualizarBotonesOrdenCeldas(lista);
+      if (!btnMover.disabled) {
+        btnMover.focus();
+      } else {
+        card.querySelector(".celda-abrir-btn")?.focus();
+      }
       const causaPk = lista.getAttribute("data-causa-pk");
       const orden = Array.from(lista.querySelectorAll(".celda-card"))
         .map((el) => el.getAttribute("data-celda-pk"));
@@ -512,25 +579,48 @@
       );
     });
 
-    let causaInicial = new URLSearchParams(window.location.search).get("causa");
-    if (!causaInicial) {
-      try {
-        causaInicial = localStorage.getItem("tablero_causa_activa");
-      } catch {}
-    }
-    if (causaInicial && document.querySelector(`.causa-item[data-causa-pk="${causaInicial}"]`)) {
-      seleccionarCausa(causaInicial);
-    }
-
-    // Filtrado en el índice lateral
     const buscador = document.getElementById("buscadorTablero");
     const toggleInactivas = document.getElementById("toggleOcultarInactivas");
     const toggleSoloCeldas = document.getElementById("toggleSoloConCeldas");
     const contadorCausas = document.getElementById("contadorCausas");
     const sinResultadosIndice = document.getElementById("sinResultadosIndice");
+    const normalizarTexto =
+      window.forosNormalizarTexto ||
+      ((t) => (t || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
+
+    try {
+      if (toggleInactivas && localStorage.getItem("tablero_ocultar_inactivas") === "1") {
+        toggleInactivas.checked = true;
+      }
+      if (toggleSoloCeldas && localStorage.getItem("tablero_solo_pendientes") === "1") {
+        toggleSoloCeldas.checked = true;
+      }
+    } catch {}
+
+    const causaUrl = new URLSearchParams(window.location.search).get("causa");
+    let causaInicial = causaUrl;
+    if (!causaInicial) {
+      try {
+        causaInicial = localStorage.getItem("tablero_causa_activa");
+      } catch {}
+    }
+    const itemInicial = causaInicial
+      ? document.querySelector(`.causa-item[data-causa-pk="${causaInicial}"]`)
+      : null;
+    if (causaUrl && itemInicial) {
+      if (toggleInactivas?.checked && itemInicial.getAttribute("data-inactiva") === "1") {
+        toggleInactivas.checked = false;
+      }
+      if (toggleSoloCeldas?.checked && parseInt(itemInicial.getAttribute("data-celdas-count") || "0", 10) === 0) {
+        toggleSoloCeldas.checked = false;
+      }
+    }
+    if (itemInicial) {
+      seleccionarCausa(causaInicial);
+    }
 
     function aplicarFiltros() {
-      const q = (buscador?.value || "").trim().toLowerCase();
+      const q = normalizarTexto((buscador?.value || "").trim());
       const ocultarInactivas = toggleInactivas?.checked || false;
       const soloConCeldas = toggleSoloCeldas?.checked || false;
       let visibles = 0;
@@ -538,7 +628,7 @@
       document.querySelectorAll(".causa-item").forEach((item) => {
         const esInactiva = item.getAttribute("data-inactiva") === "1";
         const count = parseInt(item.getAttribute("data-celdas-count") || "0", 10);
-        const texto = item.getAttribute("data-search") || "";
+        const texto = normalizarTexto(item.getAttribute("data-search") || "");
 
         let mostrar = true;
         if (q && !texto.includes(q)) mostrar = false;
@@ -571,6 +661,10 @@
       }
     }
 
+    if (toggleInactivas?.checked || toggleSoloCeldas?.checked) {
+      aplicarFiltros();
+    }
+
     document.getElementById("btnLimpiarFiltros")?.addEventListener("click", () => {
       if (buscador) buscador.value = "";
       if (toggleInactivas) toggleInactivas.checked = false;
@@ -595,18 +689,6 @@
       } catch {}
       aplicarFiltros();
     });
-
-    try {
-      if (toggleInactivas && localStorage.getItem("tablero_ocultar_inactivas") === "1") {
-        toggleInactivas.checked = true;
-      }
-      if (toggleSoloCeldas && localStorage.getItem("tablero_solo_pendientes") === "1") {
-        toggleSoloCeldas.checked = true;
-      }
-      if (toggleInactivas?.checked || toggleSoloCeldas?.checked) {
-        aplicarFiltros();
-      }
-    } catch {}
 
     // Re-aplicar filtros y Sortable después de cualquier swap HTMX (incluyendo OOB)
     document.body.addEventListener("htmx:afterSettle", () => {
@@ -639,10 +721,12 @@
       if (!estadoGuardado) return;
       clearTimeout(estadoTimer);
       estadoGuardado.textContent = texto;
-      estadoGuardado.classList.remove("d-none", "text-muted", "text-danger", "text-success");
+      estadoGuardado.classList.remove("text-muted", "text-danger", "text-success");
       estadoGuardado.classList.add(esError ? "text-danger" : "text-muted");
-      if (texto !== "Guardando…") {
-        estadoTimer = setTimeout(() => estadoGuardado.classList.add("d-none"), 2000);
+      if (texto && texto !== "Guardando…") {
+        estadoTimer = setTimeout(() => {
+          estadoGuardado.textContent = "";
+        }, 2000);
       }
     }
 

@@ -105,6 +105,7 @@ def causa_lista(request):
         )
         .distinct()
         .order_by("nombre"),
+        "es_htmx": bool(request.headers.get("HX-Request")),
     }
     if request.headers.get("HX-Request"):
         return render(request, "core/causa_lista.html#tabla", contexto)

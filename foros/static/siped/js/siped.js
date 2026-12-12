@@ -111,13 +111,20 @@
   }
 
   function inicializarCsvIndividual() {
-    const btn = document.getElementById("btn-exportar-csv-individual");
+    const botones = [
+      document.getElementById("btn-exportar-csv-individual"),
+      document.getElementById("btn-exportar-csv-individual-fallback"),
+    ].filter(Boolean);
     const select = document.getElementById("select_csv_individual");
     const feedback = document.getElementById("error-csv-individual");
-    if (!btn || !select || btn.dataset.csvListo === "1") {
+    if (botones.length === 0 || !select || select.dataset.csvListo === "1") {
       return;
     }
-    btn.dataset.csvListo = "1";
+    select.dataset.csvListo = "1";
+
+    const comboboxInput = select
+      .closest("[data-buscador-expediente]")
+      ?.querySelector('input[role="combobox"]');
 
     select.addEventListener("change", () => {
       if (feedback) {
@@ -125,23 +132,30 @@
         feedback.hidden = true;
       }
       select.removeAttribute("aria-invalid");
+      comboboxInput?.removeAttribute("aria-invalid");
     });
 
-    btn.addEventListener("click", () => {
+    const exportarSeleccion = (btn) => {
       const exp = select.value;
       if (!exp) {
         if (feedback) {
-          feedback.textContent = "Seleccione un expediente de la lista.";
+          feedback.textContent = "Elegí un expediente privado de la lista.";
           feedback.hidden = false;
         }
-        select.setAttribute("aria-invalid", "true");
-        select.focus();
+        const campoObjetivo =
+          comboboxInput && !comboboxInput.closest("[hidden]") ? comboboxInput : select;
+        campoObjetivo.setAttribute("aria-invalid", "true");
+        campoObjetivo.focus();
         return;
       }
       const baseUrl = btn.dataset.exportUrl;
       if (baseUrl) {
         window.location.href = `${baseUrl}?exp=${encodeURIComponent(exp)}`;
       }
+    };
+
+    botones.forEach((btn) => {
+      btn.addEventListener("click", () => exportarSeleccion(btn));
     });
   }
 
@@ -179,10 +193,33 @@
       return;
     }
     form.dataset.submitGuard = "1";
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (!submitBtn) {
+      return;
+    }
+
+    const restaurarBoton = () => {
+      submitBtn.disabled = false;
+      if (submitBtn.dataset.textoOriginal) {
+        submitBtn.textContent = submitBtn.dataset.textoOriginal;
+      }
+    };
+
     form.addEventListener("submit", () => {
-      const submitBtn = form.querySelector('button[type="submit"]');
-      if (submitBtn) {
-        submitBtn.disabled = true;
+      if (!submitBtn.dataset.textoOriginal) {
+        submitBtn.dataset.textoOriginal = submitBtn.textContent.trim();
+      }
+      submitBtn.disabled = true;
+      const spinner = document.createElement("span");
+      spinner.className = "spinner-border spinner-border-sm me-2";
+      spinner.setAttribute("role", "status");
+      spinner.setAttribute("aria-hidden", "true");
+      submitBtn.replaceChildren(spinner, document.createTextNode("Ingresando…"));
+    });
+
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) {
+        restaurarBoton();
       }
     });
   }
@@ -210,9 +247,9 @@
       const fallbackSubmit = wrapper.querySelector("[data-combobox-fallback-submit]");
       const input = wrapper.querySelector('input[role="combobox"]');
       const lista = wrapper.querySelector('ul[role="listbox"]');
-      const btnLimpiar = wrapper.querySelector("#limpiar-expediente-pdf");
-      const estado = wrapper.querySelector("#estado-busqueda-pdf");
-      const errorEl = wrapper.querySelector("#error-expediente-pdf");
+      const btnLimpiar = wrapper.querySelector("[data-combobox-limpiar], #limpiar-expediente-pdf");
+      const estado = wrapper.querySelector("[data-combobox-estado], #estado-busqueda-pdf");
+      const errorEl = wrapper.querySelector("[data-combobox-error], #error-expediente-pdf");
       const form = wrapper.closest("form");
 
       if (!select || !comboboxUi || !fallback || !input || !lista) {
@@ -350,7 +387,7 @@
         } else {
           resultadosVisibles.forEach((item, idx) => {
             const li = document.createElement("li");
-            li.id = `opcion-expediente-pdf-${idx}`;
+            li.id = `${selectId}-opcion-${idx}`;
             li.className =
               "list-group-item list-group-item-action siped-combobox-opcion";
             li.setAttribute("role", "option");
@@ -453,7 +490,7 @@
           limpiarError();
           return true;
         }
-        mostrarError("Seleccione un expediente privado de la lista.");
+        mostrarError("Elegí un expediente privado de la lista.");
         input.focus();
         return false;
       }
@@ -546,7 +583,7 @@
           }
           if (!select.value) {
             event.preventDefault();
-            mostrarError("Seleccione un expediente privado de la lista.");
+            mostrarError("Elegí un expediente privado de la lista.");
           }
           return;
         }

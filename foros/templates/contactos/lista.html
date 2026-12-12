@@ -48,9 +48,11 @@
     </div>
     <div class="col-sm-6 col-md-3 d-flex align-items-center gap-2">
       <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
-      {% if q or tipo %}
-        <a class="btn btn-link btn-sm text-decoration-none px-1" href="{% url 'contactos:lista' %}">Limpiar filtros</a>
-      {% endif %}
+      <span id="contactos-limpiar-filtros">
+        {% if q or tipo %}
+          <a class="btn btn-link btn-sm text-decoration-none px-1" href="{% url 'contactos:lista' %}">Limpiar filtros</a>
+        {% endif %}
+      </span>
     </div>
   </form>
 
@@ -81,7 +83,8 @@
                 </td>
                 <td class="text-end">
                   <a class="btn btn-sm btn-outline-secondary"
-                     href="{% url 'contactos:editar' contacto.pk %}">Editar</a>
+                     href="{% url 'contactos:editar' contacto.pk %}"
+                     aria-label="Editar {{ contacto.nombre }}">Editar</a>
                 </td>
               </tr>
             {% empty %}
@@ -92,6 +95,7 @@
                     <a class="ms-1" href="{% url 'contactos:lista' %}">Limpiar filtros</a>
                   {% else %}
                     Todavía no hay contactos cargados.
+                    <a class="ms-1" href="{% url 'contactos:crear' %}">Crear contacto</a>
                   {% endif %}
                 </td>
               </tr>
@@ -100,6 +104,13 @@
         </table>
       </div>
       {% include "_paginacion.html" with destino="#tabla-contactos" %}
+      {% if es_htmx %}
+        <span id="contactos-limpiar-filtros" hx-swap-oob="outerHTML">
+          {% if q or tipo %}
+            <a class="btn btn-link btn-sm text-decoration-none px-1" href="{% url 'contactos:lista' %}">Limpiar filtros</a>
+          {% endif %}
+        </span>
+      {% endif %}
     {% endpartialdef %}
   </div>
 {% endblock content %}

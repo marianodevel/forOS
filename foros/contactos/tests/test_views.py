@@ -518,3 +518,22 @@ def test_formulario_con_causa_inexistente_da_404(client, user) -> None:
     )
 
     assert respuesta.status_code == HTTPStatus.NOT_FOUND
+
+
+def test_lista_htmx_actualiza_limpiar_filtros_por_oob(client, user) -> None:
+    client.force_login(user)
+
+    con_filtro = client.get(
+        reverse("contactos:lista"),
+        {"q": "Pérez"},
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+    assert 'id="contactos-limpiar-filtros" hx-swap-oob="outerHTML"' in con_filtro
+    assert "Limpiar filtros" in con_filtro
+
+    sin_filtro = client.get(
+        reverse("contactos:lista"),
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+    assert 'id="contactos-limpiar-filtros" hx-swap-oob="outerHTML"' in sin_filtro
+    assert "Limpiar filtros" not in sin_filtro

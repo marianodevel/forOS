@@ -489,9 +489,9 @@ def test_htmx_con_fechas_muestra_los_controles_actualizados(
     )
 
     contenido = respuesta.content.decode()
-    assert 'name="desde"' in contenido
-    assert 'name="hasta"' in contenido
+    assert "<form" not in contenido
     assert '<option value="todas" selected' in contenido
+    assert 'hx-swap-oob="outerHTML"' in contenido
     assert 'id="quitar-fechas"' in contenido
 
 

@@ -19,8 +19,8 @@
   --nord13: #ebcb8b;
   --nord14: #a3be8c;
 
-  --foros-primary: var(--nord10);
-  --foros-primary-hover: #4c6d96;
+  --foros-primary: #4c6d96;
+  --foros-primary-hover: #3d5a7e;
   --foros-surface-base: #ffffff;
   --foros-surface-canvas: var(--nord6);
   --foros-surface-subtle: var(--nord5);
@@ -50,6 +50,11 @@
   --foros-state-archived-bg: var(--nord5);
   --foros-state-archived-border: var(--nord4);
   --foros-state-archived-text: #41464b;
+  --foros-state-warning-bg: #fdf3d7;
+  --foros-state-warning-text: #5c4510;
+  --foros-state-warning-border: #dec37a;
+  --foros-novedad-bg: #fdf8ec;
+  --foros-novedad-border: #e6d4a5;
 
   --foros-radius-sm: 0.375rem;
   --foros-radius-md: 0.5rem;
@@ -62,12 +67,16 @@
   accent-color: var(--foros-primary);
 
   /* Bootstrap 5 overrides */
-  --bs-primary: var(--nord10);
-  --bs-primary-rgb: 94, 129, 172;
+  --bs-primary: #4c6d96;
+  --bs-primary-rgb: 76, 109, 150;
   --bs-body-bg: var(--nord6);
   --bs-body-color: var(--nord0);
   --bs-border-color: var(--nord4);
   --bs-body-font-family: var(--foros-font-sans);
+  --bs-link-color: #4c6d96;
+  --bs-link-color-rgb: 76, 109, 150;
+  --bs-link-hover-color: #3d5a7e;
+  --bs-link-hover-color-rgb: 61, 90, 126;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -83,6 +92,15 @@ body {
   background-color: var(--foros-surface-canvas);
   color: var(--foros-text-primary);
   -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: var(--foros-state-waiting-bg);
+  color: var(--foros-text-primary);
+}
+
+a {
+  text-underline-offset: 0.15em;
 }
 
 h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
@@ -113,8 +131,8 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 }
 
 .btn-primary {
-  --bs-btn-bg: var(--nord10);
-  --bs-btn-border-color: var(--nord10);
+  --bs-btn-bg: var(--foros-primary);
+  --bs-btn-border-color: var(--foros-primary);
   --bs-btn-hover-bg: var(--foros-primary-hover);
   --bs-btn-hover-border-color: var(--foros-primary-hover);
   --bs-btn-active-bg: var(--nord2);
@@ -122,10 +140,10 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 }
 
 .btn-outline-primary {
-  --bs-btn-color: var(--nord10);
-  --bs-btn-border-color: var(--nord10);
-  --bs-btn-hover-bg: var(--nord10);
-  --bs-btn-hover-border-color: var(--nord10);
+  --bs-btn-color: var(--foros-primary);
+  --bs-btn-border-color: var(--foros-primary);
+  --bs-btn-hover-bg: var(--foros-primary);
+  --bs-btn-hover-border-color: var(--foros-primary);
 }
 
 .card {
@@ -216,14 +234,14 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 }
 
 .list-group > .list-group-item.novedad-no-vista {
-  background-color: #fdf8ec;
-  border-color: #e6d4a5;
+  background-color: var(--foros-novedad-bg);
+  border-color: var(--foros-novedad-border);
 }
 
 .badge-nord-aviso {
-  background-color: #fdf3d7;
-  color: #5c4510;
-  border: 1px solid #dec37a;
+  background-color: var(--foros-state-warning-bg);
+  color: var(--foros-state-warning-text);
+  border: 1px solid var(--foros-state-warning-border);
 }
 
 .badge-nord-info {
@@ -310,7 +328,7 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 }
 
 .causa-meta-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -319,7 +337,7 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 }
 
 .causa-meta-value {
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   color: var(--foros-text-primary);
 }
 
@@ -414,7 +432,37 @@ dialog.siped-dialog::backdrop {
 }
 
 .siped-toast-container {
+  top: 4rem;
   z-index: 1055;
+}
+
+.siped-toast {
+  border-radius: var(--foros-radius-sm);
+  box-shadow: var(--foros-shadow-hover);
+}
+
+.siped-toast-success {
+  background-color: var(--foros-state-done-bg);
+  color: var(--foros-state-done-text);
+  border: 1px solid var(--foros-state-done-border);
+}
+
+.siped-toast-danger {
+  background-color: var(--foros-state-pending-bg);
+  color: var(--foros-state-pending-text);
+  border: 1px solid var(--foros-state-pending-border);
+}
+
+.siped-toast-warning {
+  background-color: var(--foros-state-warning-bg);
+  color: var(--foros-state-warning-text);
+  border: 1px solid var(--foros-state-warning-border);
+}
+
+.siped-toast-info {
+  background-color: var(--foros-state-waiting-bg);
+  color: var(--foros-state-waiting-text);
+  border: 1px solid var(--foros-state-waiting-border);
 }
 
 .siped-expediente-item {
@@ -582,6 +630,12 @@ dialog.siped-dialog::backdrop {
   --foros-state-archived-border: #5c677d;
   --foros-state-archived-text: var(--nord4);
 
+  --foros-state-warning-bg: #463d2d;
+  --foros-state-warning-text: #f4e2b8;
+  --foros-state-warning-border: #9e8453;
+  --foros-novedad-bg: #42392b;
+  --foros-novedad-border: #8f7748;
+
   --foros-shadow-resting: 0 1px 3px rgba(0, 0, 0, 0.28);
   --foros-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.38);
 
@@ -639,6 +693,12 @@ dialog.siped-dialog::backdrop {
     --foros-state-archived-bg: #3f4758;
     --foros-state-archived-border: #5c677d;
     --foros-state-archived-text: var(--nord4);
+
+    --foros-state-warning-bg: #463d2d;
+    --foros-state-warning-text: #f4e2b8;
+    --foros-state-warning-border: #9e8453;
+    --foros-novedad-bg: #42392b;
+    --foros-novedad-border: #8f7748;
 
     --foros-shadow-resting: 0 1px 3px rgba(0, 0, 0, 0.28);
     --foros-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.38);
@@ -774,9 +834,9 @@ dialog.siped-dialog::backdrop {
 }
 
 [data-bs-theme="dark"] .alert-warning {
-  --bs-alert-color: #f4e2b8;
-  --bs-alert-bg: #463d2d;
-  --bs-alert-border-color: #9e8453;
+  --bs-alert-color: var(--foros-state-warning-text);
+  --bs-alert-bg: var(--foros-state-warning-bg);
+  --bs-alert-border-color: var(--foros-state-warning-border);
 }
 
 [data-bs-theme="dark"] .alert-danger {
@@ -802,14 +862,14 @@ dialog.siped-dialog::backdrop {
 }
 
 [data-bs-theme="dark"] .list-group > .list-group-item.novedad-no-vista {
-  background-color: #42392b;
-  border-color: #8f7748;
+  background-color: var(--foros-novedad-bg);
+  border-color: var(--foros-novedad-border);
 }
 
 [data-bs-theme="dark"] .badge-nord-aviso {
-  background-color: #463d2d;
-  color: #f4e2b8;
-  border-color: #9e8453;
+  background-color: var(--foros-state-warning-bg);
+  color: var(--foros-state-warning-text);
+  border-color: var(--foros-state-warning-border);
 }
 
 [data-bs-theme="dark"] .badge-nord-info {
@@ -942,9 +1002,9 @@ dialog.siped-dialog::backdrop {
   }
 
   :root:not([data-bs-theme="light"]) .alert-warning {
-    --bs-alert-color: #f4e2b8;
-    --bs-alert-bg: #463d2d;
-    --bs-alert-border-color: #9e8453;
+    --bs-alert-color: var(--foros-state-warning-text);
+    --bs-alert-bg: var(--foros-state-warning-bg);
+    --bs-alert-border-color: var(--foros-state-warning-border);
   }
 
   :root:not([data-bs-theme="light"]) .alert-danger {
@@ -970,14 +1030,14 @@ dialog.siped-dialog::backdrop {
   }
 
   :root:not([data-bs-theme="light"]) .list-group > .list-group-item.novedad-no-vista {
-    background-color: #42392b;
-    border-color: #8f7748;
+    background-color: var(--foros-novedad-bg);
+    border-color: var(--foros-novedad-border);
   }
 
   :root:not([data-bs-theme="light"]) .badge-nord-aviso {
-    background-color: #463d2d;
-    color: #f4e2b8;
-    border-color: #9e8453;
+    background-color: var(--foros-state-warning-bg);
+    color: var(--foros-state-warning-text);
+    border-color: var(--foros-state-warning-border);
   }
 
   :root:not([data-bs-theme="light"]) .badge-nord-info {

@@ -2,12 +2,15 @@
 de las tareas asíncronas en caché.
 """
 
+import logging
 from typing import Any
 
 from celery.result import AsyncResult
 from django.core.cache import cache
 
 from .exceptions import SesionSIPEDExpirada
+
+logger = logging.getLogger(__name__)
 
 
 def _obtener_clave_cache(username: str, nombre_fase: str) -> str:
@@ -83,3 +86,15 @@ def obtener_id_tarea(username: str, nombre_fase: str) -> str | None:
 def resetear_id_tarea(username: str, nombre_fase: str) -> None:
     """Elimina de la caché el registro de la tarea activa."""
     cache.delete(_obtener_clave_cache(username, nombre_fase))
+
+
+def cancelar_tarea(username: str, nombre_fase: str) -> bool:
+    """Revoca la tarea en Celery si existe y limpia su registro en caché."""
+    id_tarea = obtener_id_tarea(username, nombre_fase)
+    if id_tarea:
+        try:
+            AsyncResult(id_tarea).revoke(terminate=False)
+        except Exception:  # noqa: BLE001 - si el broker no responde, igual limpiamos la caché local
+            logger.warning("No se pudo revocar la tarea %s", id_tarea, exc_info=True)
+    resetear_id_tarea(username, nombre_fase)
+    return bool(id_tarea)

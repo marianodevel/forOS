@@ -102,8 +102,8 @@
 </section>
 
 <form method="post" action="{% url 'siped:movel_logout' %}"
-      data-confirmar="¿Cerrar sesión en este dispositivo?">
+      data-confirmar="¿Desconectar tu sesión de la intranet SIPED en este dispositivo?">
   {% csrf_token %}
-  <button type="submit" class="btn btn-peligro btn-ancho">Cerrar sesión</button>
+  <button type="submit" class="btn btn-peligro btn-ancho">Desconectar SIPED</button>
 </form>
 {% endblock %}

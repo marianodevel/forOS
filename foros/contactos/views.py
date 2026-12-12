@@ -60,6 +60,7 @@ def lista(request):
         "q": busqueda,
         "tipo": tipo,
         "tipos": TipoContacto.choices,
+        "es_htmx": bool(request.headers.get("HX-Request")),
     }
     if request.headers.get("HX-Request"):
         return render(request, "contactos/lista.html#tabla", contexto)

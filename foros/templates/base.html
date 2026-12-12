@@ -164,7 +164,15 @@
         </nav>
       </header>
       <main class="{% block main_class %}container{% endblock main_class %}" id="contenido-principal">
-        <div id="foros-htmx-error" class="alert alert-danger d-none" role="alert"></div>
+        <div id="foros-htmx-error"
+             class="alert alert-danger alert-dismissible d-none"
+             role="alert">
+          <span id="foros-htmx-error-texto"></span>
+          <button type="button"
+                  class="btn-close"
+                  id="foros-htmx-error-cerrar"
+                  aria-label="Cerrar"></button>
+        </div>
         {% block messages %}
           {% if messages %}
             {% for message in messages %}
@@ -186,17 +194,19 @@
         {% endblock main %}
       </main>
     {% endblock body %}
-    <dialog id="foros-confirm-dialog"
-            class="siped-dialog"
-            aria-labelledby="foros-confirm-titulo"
-            aria-describedby="foros-confirm-mensaje">
-      <h2 id="foros-confirm-titulo" class="h5 mb-2">Confirmar acción</h2>
-      <p id="foros-confirm-mensaje" class="mb-4 text-body-secondary"></p>
-      <form method="dialog" class="d-flex justify-content-end gap-2">
-        <button type="submit" value="cancelar" class="btn btn-secondary btn-sm" autofocus>Cancelar</button>
-        <button type="submit" value="confirmar" class="btn btn-danger btn-sm">Confirmar</button>
-      </form>
-    </dialog>
+    {% block confirm_dialog %}
+      <dialog id="foros-confirm-dialog"
+              class="siped-dialog"
+              aria-labelledby="foros-confirm-titulo"
+              aria-describedby="foros-confirm-mensaje">
+        <h2 id="foros-confirm-titulo" class="h5 mb-2">Confirmar acción</h2>
+        <p id="foros-confirm-mensaje" class="mb-4 text-body-secondary"></p>
+        <form method="dialog" class="d-flex justify-content-end gap-2">
+          <button type="submit" value="cancelar" class="btn btn-secondary btn-sm" autofocus>Cancelar</button>
+          <button type="submit" value="confirmar" id="foros-confirm-cta" class="btn btn-danger btn-sm">Confirmar</button>
+        </form>
+      </dialog>
+    {% endblock confirm_dialog %}
     {% block modal %}
     {% endblock modal %}
     {% block inline_javascript %}

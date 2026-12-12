@@ -20,7 +20,9 @@
           <form method="post"
                 action="{% url 'siped:limpiar_novedades' %}"
                 class="mb-0"
-                data-confirmar="¿Eliminar todas las novedades procesadas?">
+                data-confirmar="¿Eliminar todas las novedades procesadas?"
+                data-confirmar-titulo="Limpiar novedades"
+                data-confirmar-cta="Limpiar historial">
             {% csrf_token %}
             <button type="submit" class="btn btn-sm btn-outline-danger">
               <i class="bi bi-trash me-1" aria-hidden="true"></i> Limpiar novedades

@@ -49,6 +49,11 @@ urlpatterns = [
         name="resetear_estado",
     ),
     path(
+        "cancelar_tarea/<str:nombre_fase>/",
+        views.cancelar_tarea,
+        name="cancelar_tarea",
+    ),
+    path(
         "fragmento/estado/<str:nombre_fase>/",
         views.fragmento_estado,
         name="fragmento_estado",

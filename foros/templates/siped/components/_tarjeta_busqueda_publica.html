@@ -47,7 +47,10 @@
       </label>
       <div class="input-group input-group-sm mb-2">
         {{ form_publica.link_detalle_seleccionado }}
-        <button class="btn btn-outline-primary" type="submit" {% if not existe_publico_csv %}disabled{% endif %}>
+        <button id="btn-descargar-pdf-publico"
+                class="btn btn-outline-primary"
+                type="submit"
+                {% if not existe_descarga_publica %}disabled{% endif %}>
           Descargar PDFs
         </button>
       </div>

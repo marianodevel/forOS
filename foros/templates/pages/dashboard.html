@@ -51,6 +51,12 @@
             <h2>Agenda del día</h2>
           </div>
           {% include "agenda/_dia.html" with dia=agenda_dia %}
+          <div class="widget-footer">
+            <span class="f-muted">Actividades del día</span>
+            <a href="{% url 'agenda:lista' %}" class="f-link">
+              Ver agenda completa <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+          </div>
         </div>
       </div>
 
@@ -83,7 +89,10 @@
                 {% endfor %}
               </ul>
             {% else %}
-              <p class="small text-body-secondary mb-0 py-2">No hay pendientes urgentes registrados en el tablero.</p>
+              <div class="ph-state ph-state-compact">
+                <i class="bi bi-check2-circle ph-icon" aria-hidden="true"></i>
+                <p>No hay pendientes registrados en el tablero.</p>
+              </div>
             {% endif %}
           </div>
           <div class="widget-footer">

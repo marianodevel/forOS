@@ -24,12 +24,12 @@
       {% for doc in documentos %}
         {% if not doc.es_consolidado %}
           <a href="{% url 'siped:descargar_archivo' 'documentos' doc.nombre_original %}"
-             class="btn btn-sm btn-outline-danger m-1"
+             class="btn btn-sm btn-outline-primary m-1"
              target="_blank"
              rel="noopener"
              title="{{ doc.nombre_original }}"
              aria-label="Descargar PDF {{ doc.nombre_original }}">
-            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> PDF
+            <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>PDF{% if documentos|length > 1 %} {{ forloop.counter }}{% endif %}: {{ doc.nombre_original|truncatechars:24 }}
           </a>
         {% endif %}
       {% endfor %}

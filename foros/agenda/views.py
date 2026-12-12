@@ -121,6 +121,7 @@ def agenda_lista(request):
         "pagina": pagina,
         "dias": _agrupar_por_dia(pagina.object_list),
         "rango": rango_efectivo,
+        "rango_cambio": rango_efectivo != rango,
         "tipo": tipo,
         "causa": causa_id,
         "estado": estado,
@@ -129,9 +130,10 @@ def agenda_lista(request):
         "hasta": hasta,
         "estados": EstadoActividad.choices,
         "causas": causas_visibles(request.user).order_by("numero"),
+        "es_htmx": bool(request.headers.get("HX-Request")),
     }
     if request.headers.get("HX-Request"):
-        return render(request, "agenda/lista.html#contenido", contexto)
+        return render(request, "agenda/lista.html#tabla", contexto)
     return render(request, "agenda/lista.html", contexto)
 
 

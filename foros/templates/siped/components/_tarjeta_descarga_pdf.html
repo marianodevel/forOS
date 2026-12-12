@@ -5,6 +5,12 @@
   <div class="card-body">
     <p class="small text-muted mb-3">Descarga físicamente los PDFs de los movimientos detectados.</p>
 
+    {% if not existe_maestro %}
+      <p class="small text-muted mb-2">
+        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Disponible después de completar el paso 1 (Sincronización de expedientes).
+      </p>
+    {% endif %}
+
     <div class="mb-3">
       {% include 'siped/_fragmento_estado.html' with id_fase='fase_3' estado=estados_tareas.fase_3 %}
     </div>
@@ -15,7 +21,7 @@
           aria-label="Descargar documentos faltantes">
       {% csrf_token %}
       <div class="d-grid mb-3">
-        <button type="submit" class="btn btn-secondary btn-sm" {% if not existe_maestro %}disabled{% endif %}>
+        <button type="submit" class="btn btn-outline-primary btn-sm" {% if not existe_maestro %}disabled{% endif %}>
           <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i> Descargar Documentos Faltantes
         </button>
       </div>
@@ -58,6 +64,7 @@
                    {% if not existe_maestro %}disabled{% endif %} />
             <button type="button"
                     id="limpiar-expediente-pdf"
+                    data-combobox-limpiar
                     class="btn btn-outline-secondary"
                     aria-label="Limpiar búsqueda"
                     hidden>
@@ -76,10 +83,12 @@
               aria-label="Expedientes privados coincidentes"
               hidden></ul>
           <p id="estado-busqueda-pdf"
+             data-combobox-estado
              class="small text-body-secondary mb-0 mt-1"
              role="status"
              aria-live="polite"></p>
           <p id="error-expediente-pdf"
+             data-combobox-error
              class="text-danger small mb-0 mt-1"
              role="alert"
              hidden></p>
