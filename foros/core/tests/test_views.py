@@ -9,10 +9,12 @@ from django.urls import reverse
 
 from foros.contactos.constants import TipoContacto
 from foros.contactos.models import Contacto
+from foros.core.constants import ColorTablero
 from foros.core.constants import TipoCausa
 from foros.core.models import Causa
 from foros.core.models import CausaContacto
 from foros.core.models import CausaUsuario
+from foros.core.models import CeldaTablero
 from foros.core.models import CuentaExterna
 from foros.core.models import RolContacto
 from foros.core.models import SistemaExterno
@@ -328,3 +330,40 @@ def test_detalle_causa_sin_siped_abre_en_eventos(client, user, causa) -> None:
     assert respuesta.context["tab_inicial"] == "eventos"
     contenido = respuesta.content.decode()
     assert "no está vinculada a un expediente sincronizado de SIPED" in contenido
+
+
+def test_eliminar_causa_informa_registros_asociados(client, user, causa) -> None:
+    CeldaTablero.objects.create(
+        causa=causa,
+        titulo="Pendiente asociado",
+        color=ColorTablero.ROJO,
+    )
+    client.force_login(user)
+
+    respuesta = client.get(reverse("core:causa_eliminar", args=[causa.pk]))
+
+    assert respuesta.status_code == HTTPStatus.OK
+    contenido = respuesta.content.decode()
+    assert "1 pendiente del tablero" in contenido
+
+
+def test_detalle_causa_muestra_pestana_pendientes_y_link_limpio(
+    client,
+    user,
+    causa,
+) -> None:
+    CeldaTablero.objects.create(
+        causa=causa,
+        titulo="Presentar alegato",
+        color=ColorTablero.ROJO,
+    )
+    client.force_login(user)
+
+    respuesta = client.get(reverse("core:causa_detalle", args=[causa.pk]))
+
+    assert respuesta.status_code == HTTPStatus.OK
+    contenido = respuesta.content.decode()
+    assert 'id="tab-btn-pendientes"' in contenido
+    assert "Presentar alegato" in contenido
+    assert f"{reverse('core:tablero_causas')}?causa={causa.pk}" in contenido
+    assert "localStorage.setItem('tablero_causa_activa'" not in contenido

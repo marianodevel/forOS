@@ -1,11 +1,11 @@
 {% extends "base_app.html" %}
 
-{% block title %}Causas{% endblock title %}
+{% block title %}Causas — foros{% endblock title %}
 
 {% block content %}
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h3 mb-0">Causas</h1>
-    <a class="btn btn-primary" href="{% url 'core:causa_crear' %}">Nueva causa</a>
+    <a class="btn btn-primary btn-sm" href="{% url 'core:causa_crear' %}">Nueva causa</a>
   </div>
 
   <form class="row g-2 mb-3"
@@ -53,7 +53,7 @@
         <label class="form-check-label" for="mias">Sólo mías</label>
       </div>
     </div>
-    <div class="col-sm-4">
+    <div class="col-sm-4 col-md-3">
       <label class="visually-hidden" for="orden">Ordenar por</label>
       <select class="form-select" id="orden" name="orden">
         {% for valor, etiqueta in ordenes.items %}
@@ -61,8 +61,11 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-12">
+    <div class="col-sm-8 col-md-9 d-flex flex-wrap align-items-center gap-2">
       <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
+      {% if q or estado or juzgado or mias %}
+        <a class="btn btn-link btn-sm text-decoration-none px-1" href="{% url 'core:causa_lista' %}">Limpiar filtros</a>
+      {% endif %}
     </div>
   </form>
 
@@ -83,22 +86,32 @@
           <tbody>
             {% for causa in pagina %}
               <tr>
-                <td>
+                <td class="font-mono-data">
                   <a href="{% url 'core:causa_detalle' causa.pk %}">{{ causa.numero }}</a>
-                  {% if causa.sistema %}<span class="badge text-bg-light">{{ causa.sistema }}</span>{% endif %}
+                  {% if causa.sistema %}<span class="badge bg-body-secondary text-body border ms-1">{{ causa.sistema }}</span>{% endif %}
                 </td>
                 <td>{{ causa.caratula|default:"—" }}</td>
                 <td>{{ causa.estado|default:"—" }}</td>
                 <td>{{ causa.juzgado.nombre|default:"—" }}</td>
-                <td>{{ causa.fecha_ult_mov|date:"d/m/Y"|default:"—" }}</td>
-                <td class="text-end">
+                <td class="font-mono-data">{{ causa.fecha_ult_mov|date:"d/m/Y"|default:"—" }}</td>
+                <td class="text-end text-nowrap">
+                  <a class="btn btn-sm btn-outline-primary me-1"
+                     href="{% url 'core:tablero_causas' %}?causa={{ causa.pk }}">Tablero</a>
                   <a class="btn btn-sm btn-outline-secondary"
                      href="{% url 'core:causa_editar' causa.pk %}">Editar</a>
                 </td>
               </tr>
             {% empty %}
               <tr>
-                <td colspan="6">No hay causas que coincidan con el filtro.</td>
+                <td colspan="6" class="text-center text-muted py-4">
+                  {% if q or estado or juzgado or mias %}
+                    No hay causas que coincidan con el filtro.
+                    <a class="ms-1" href="{% url 'core:causa_lista' %}">Limpiar filtros</a>
+                  {% else %}
+                    Todavía no hay causas cargadas.
+                    <a class="ms-1" href="{% url 'core:causa_crear' %}">Crear causa</a>
+                  {% endif %}
+                </td>
               </tr>
             {% endfor %}
           </tbody>

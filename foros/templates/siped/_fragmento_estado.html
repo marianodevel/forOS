@@ -12,10 +12,33 @@
      {% endif %}>
   <div class="alert {% if estado.estado == 'SUCCESS' %}alert-success{% elif estado.estado == 'FAILURE' %}alert-danger{% elif estado.estado == 'IDLE' %}alert-secondary{% else %}alert-info{% endif %} p-2 small mb-0"
        {% if estado.estado == 'FAILURE' %}role="alert"{% elif estado.estado == 'SUCCESS' %}role="status"{% endif %}>
-    <strong>Estado:</strong> {{ estado.estado }} <br />
+    <strong>Estado:</strong>
+    {% if estado.estado == 'IDLE' %}Sin actividad
+    {% elif estado.estado == 'PENDING' %}En cola
+    {% elif estado.estado == 'STARTED' %}En ejecución
+    {% elif estado.estado == 'RETRY' %}Reintentando
+    {% elif estado.estado == 'SUCCESS' %}Completado
+    {% elif estado.estado == 'FAILURE' %}Con error
+    {% elif estado.estado == 'REVOKED' %}Cancelado
+    {% else %}{{ estado.estado }}
+    {% endif %}
+    <br />
     <strong>Resultado:</strong> {{ estado.resultado }}
 
-    {% if estado.estado in 'SUCCESS,FAILURE,REVOKED' %}
+    {% if estado.estado == 'FAILURE' %}
+      <div class="mt-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <a href="{% url 'siped:login' %}?renovar=1" class="btn btn-sm btn-outline-danger">
+          <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Renovar sesión SIPED
+        </a>
+        <button type="button"
+                class="btn btn-link btn-sm p-0 text-decoration-none"
+                hx-post="{% url 'siped:resetear_estado' id_fase %}"
+                hx-target="#estado_{{ id_fase }}"
+                hx-swap="outerHTML">
+          Ocultar aviso
+        </button>
+      </div>
+    {% elif estado.estado in 'SUCCESS,REVOKED' %}
       <div class="mt-2 text-end">
         <button type="button"
                 class="btn btn-link btn-sm p-0 text-decoration-none"

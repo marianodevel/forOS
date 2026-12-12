@@ -1,13 +1,29 @@
 {% extends "base_app.html" %}
 
-{% block title %}Eliminar causa{% endblock title %}
+{% block title %}Eliminar causa — foros{% endblock title %}
 
 {% block content %}
-  <h1 class="h3 mb-3">Eliminar causa</h1>
-  <p>¿Confirmás que querés eliminar la causa <strong>{{ objeto }}</strong>? Esta acción no se puede deshacer.</p>
-  <form method="post">
-    {% csrf_token %}
-    <button class="btn btn-danger" type="submit">Eliminar</button>
-    <a class="btn btn-outline-secondary" href="{{ cancelar }}">Cancelar</a>
-  </form>
+  <div class="card border-danger">
+    <div class="card-header">
+      <h1 class="h4 mb-0">Eliminar causa</h1>
+    </div>
+    <div class="card-body">
+      <p>¿Confirmás que querés eliminar la causa <strong>{{ objeto }}</strong>? Esta acción no se puede deshacer.</p>
+      {% if total_eventos or total_celdas or total_contactos %}
+        <div class="alert alert-warning small" role="alert">
+          <strong>También se eliminarán los registros asociados:</strong>
+          <ul class="mb-0 mt-1">
+            {% if total_eventos %}<li>{{ total_eventos }} evento{{ total_eventos|pluralize:"s" }} en la agenda</li>{% endif %}
+            {% if total_celdas %}<li>{{ total_celdas }} pendiente{{ total_celdas|pluralize:"s" }} del tablero</li>{% endif %}
+            {% if total_contactos %}<li>{{ total_contactos }} vínculo{{ total_contactos|pluralize:"s" }} de contactos</li>{% endif %}
+          </ul>
+        </div>
+      {% endif %}
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button class="btn btn-danger" type="submit">Eliminar definitivamente</button>
+        <a class="btn btn-outline-secondary" href="{{ cancelar }}">Cancelar</a>
+      </form>
+    </div>
+  </div>
 {% endblock content %}

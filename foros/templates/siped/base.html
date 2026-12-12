@@ -2,7 +2,9 @@
 
 {% load static %}
 
-{% block title %}Gestor SIPED{% endblock title %}
+{% block title %}SIPED — foros{% endblock title %}
+
+{% block main_class %}container-fluid px-3 px-lg-4{% endblock main_class %}
 
 {% block htmx %}
   <script defer
@@ -12,8 +14,10 @@
           referrerpolicy="no-referrer"></script>
 {% endblock htmx %}
 
+{% block messages %}{% endblock messages %}
+
 {% block content %}
-  <div class="container-fluid pt-3">
+  <div class="pt-2">
     {% block header %}{% endblock header %}
 
     <div id="flash-messages"
@@ -27,19 +31,7 @@
   </div>
 {% endblock content %}
 
-{% block modal %}
-  <dialog id="siped-confirm-dialog"
-          class="siped-dialog"
-          aria-labelledby="siped-confirm-titulo"
-          aria-describedby="siped-confirm-mensaje">
-    <h2 id="siped-confirm-titulo" class="h5 mb-2">Confirmar acción</h2>
-    <p id="siped-confirm-mensaje" class="mb-4 text-body-secondary"></p>
-    <form method="dialog" class="d-flex justify-content-end gap-2">
-      <button type="submit" value="cancelar" class="btn btn-secondary btn-sm" autofocus>Cancelar</button>
-      <button type="submit" value="confirmar" class="btn btn-danger btn-sm">Confirmar</button>
-    </form>
-  </dialog>
-{% endblock modal %}
+{% block modal %}{% endblock modal %}
 
 {% block inline_javascript %}
   <script defer src="{% static 'siped/js/siped.js' %}"></script>

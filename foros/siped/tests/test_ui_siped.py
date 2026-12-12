@@ -285,11 +285,14 @@ class TestEstandaresWebModernos:
         respuesta = cliente.get(reverse("siped:indice"))
         contenido = respuesta.content.decode()
 
-        assert '<main class="container" id="contenido-principal">' in contenido
+        assert (
+            '<main class="container-fluid px-3 px-lg-4" id="contenido-principal">'
+            in contenido
+        )
         assert 'href="#contenido-principal"' in contenido
         assert 'aria-label="Secciones de SIPED"' in contenido
         assert 'aria-current="page"' in contenido
-        assert '<dialog id="siped-confirm-dialog"' in contenido
+        assert '<dialog id="foros-confirm-dialog"' in contenido
         assert "onsubmit=" not in contenido
         assert "onclick=" not in contenido
 
@@ -327,7 +330,7 @@ class TestEstandaresWebModernos:
 
         assert respuesta.status_code == HTTPStatus.OK
         assert "htmx.org" not in contenido
-        assert '<h2 class="card-title h5">' in contenido
+        assert "Mesa de Trabajo Jurídica" in contenido
 
 
 class TestBuscadorDescargaIndividual:

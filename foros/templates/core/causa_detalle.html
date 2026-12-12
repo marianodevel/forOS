@@ -31,8 +31,7 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
       <a class="btn btn-outline-primary btn-sm"
-         href="{% url 'core:tablero_causas' %}"
-         onclick="try { localStorage.setItem('tablero_causa_activa', '{{ causa.pk }}'); } catch {}">
+         href="{% url 'core:tablero_causas' %}?causa={{ causa.pk }}">
         <i class="bi bi-kanban me-1" aria-hidden="true"></i>Ver en tablero
       </a>
       <a class="btn btn-outline-secondary btn-sm" href="{% url 'core:causa_editar' causa.pk %}">
@@ -149,6 +148,20 @@
     </li>
     <li class="nav-item" role="presentation">
       <button class="nav-link"
+              id="tab-btn-pendientes"
+              data-bs-toggle="tab"
+              data-bs-target="#tab-pendientes"
+              data-tab-hash="pendientes"
+              type="button"
+              role="tab"
+              aria-controls="tab-pendientes"
+              aria-selected="false">
+        <i class="bi bi-kanban me-1" aria-hidden="true"></i>Pendientes
+        <span class="badge rounded-pill {% if pendientes_activos_count %}badge-pendientes-nord{% else %}bg-body-secondary text-body border{% endif %} ms-1 tabular-nums">{{ pendientes|length }}</span>
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link"
               id="tab-btn-contactos"
               data-bs-toggle="tab"
               data-bs-target="#tab-contactos"
@@ -247,9 +260,9 @@
               <tr>
                 <td class="font-mono-data">
                   {% if evento.todo_el_dia %}
-                    {{ evento.inicio|date:"j/m/Y" }}
+                    {{ evento.inicio|date:"d/m/Y" }}
                   {% else %}
-                    {{ evento.inicio|date:"j/m/Y H:i" }}
+                    {{ evento.inicio|date:"d/m/Y H:i" }}
                   {% endif %}
                 </td>
                 <td><a href="{% url 'agenda:evento_detalle' evento.pk %}">{{ evento.titulo }}</a></td>
@@ -266,7 +279,48 @@
       </div>
     </div>
 
-    <!-- Pestaña 3: Contactos -->
+    <!-- Pestaña 3: Pendientes del Tablero -->
+    <div class="tab-pane fade"
+         id="tab-pendientes"
+         role="tabpanel"
+         aria-labelledby="tab-btn-pendientes"
+         tabindex="0">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 mb-0">Pendientes del tablero</h2>
+        <a class="btn btn-primary btn-sm"
+           href="{% url 'core:tablero_causas' %}?causa={{ causa.pk }}">
+          <i class="bi bi-kanban me-1" aria-hidden="true"></i>Gestionar en tablero
+        </a>
+      </div>
+      {% if pendientes %}
+        <ul class="list-group">
+          {% for pendiente in pendientes %}
+            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div class="min-w-0">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="badge {% if pendiente.color == 'rojo' %}badge-pendientes-nord{% else %}bg-body-secondary text-body border{% endif %}">
+                    {{ pendiente.get_color_display }}
+                  </span>
+                  <span class="fw-medium">{{ pendiente.titulo }}</span>
+                </div>
+                {% if pendiente.descripcion and pendiente.descripcion != pendiente.titulo %}
+                  <p class="small text-body-secondary mb-0 mt-1">{{ pendiente.descripcion }}</p>
+                {% endif %}
+              </div>
+              <span class="small text-body-secondary font-mono-data">
+                {% if pendiente.fecha %}{{ pendiente.fecha|date:"d/m/Y" }}{% else %}Sin fecha{% endif %}
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="text-muted text-center py-4">
+          No hay pendientes cargados en el tablero para esta causa.
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Pestaña 4: Contactos -->
     <div class="tab-pane fade"
          id="tab-contactos"
          role="tabpanel"
@@ -279,7 +333,7 @@
                 hx-get="{% url 'contactos:crear' %}?modal=1&causa={{ causa.pk }}"
                 hx-target="#modal-contacto-body"
                 hx-swap="innerHTML"
-                hx-on::after-request="bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-contacto')).show()">
+                hx-on::after-request="if(event.detail.successful) bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-contacto')).show()">
           <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Nuevo contacto
         </button>
       </div>
@@ -307,13 +361,14 @@
                               hx-get="{% url 'contactos:editar' vinculo.contacto.pk %}?modal=1&causa={{ causa.pk }}"
                               hx-target="#modal-contacto-body"
                               hx-swap="innerHTML"
-                              hx-on::after-request="bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-contacto')).show()">
+                              hx-on::after-request="if(event.detail.successful) bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-contacto')).show()">
                         Editar
                       </button>
                       <button class="btn btn-sm btn-outline-danger"
                               hx-post="{% url 'core:causa_contacto_quitar' causa.pk vinculo.pk %}"
                               hx-target="#contactos-causa"
-                              hx-swap="outerHTML">Quitar</button>
+                              hx-swap="outerHTML"
+                              hx-confirm="¿Desvincular a {{ vinculo.contacto.nombre }} de esta causa?">Quitar</button>
                     </td>
                   </tr>
                 {% empty %}

@@ -1,6 +1,6 @@
 {% extends "siped/base.html" %}
 
-{% block title %}Sincronización - SIPED{% endblock title %}
+{% block title %}Sincronización — foros{% endblock title %}
 
 {% block header %}
   {% include 'siped/components/_navbar.html' %}
@@ -9,15 +9,64 @@
 {% block siped_content %}
   {% include 'siped/components/_tabs.html' %}
   <h1 class="h4 mb-3">Sincronización y búsquedas</h1>
-  <div class="row">
-    <div class="col-xl-6">
-      {% include 'siped/components/_tarjeta_busqueda_avanzada.html' %}
-      {% include 'siped/components/_tarjeta_busqueda_publica.html' %}
+
+  <ul class="nav nav-pills mb-3" id="sipedSyncTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active"
+              id="tab-sync-privada-btn"
+              data-bs-toggle="tab"
+              data-bs-target="#tab-sync-privada"
+              type="button"
+              role="tab"
+              aria-controls="tab-sync-privada"
+              aria-selected="true">
+        Sincronización privada
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link"
+              id="tab-sync-busquedas-btn"
+              data-bs-toggle="tab"
+              data-bs-target="#tab-sync-busquedas"
+              type="button"
+              role="tab"
+              aria-controls="tab-sync-busquedas"
+              aria-selected="false">
+        Búsquedas y reportes públicos
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="sipedSyncTabsContent">
+    <div class="tab-pane fade show active"
+         id="tab-sync-privada"
+         role="tabpanel"
+         aria-labelledby="tab-sync-privada-btn"
+         tabindex="0">
+      <div class="row g-3">
+        <div class="col-xl-6">
+          {% include 'siped/components/_tarjeta_sincronizacion_maestra.html' %}
+          {% include 'siped/components/_tarjeta_sincronizacion_movimientos.html' %}
+        </div>
+        <div class="col-xl-6">
+          {% include 'siped/components/_tarjeta_descarga_pdf.html' %}
+        </div>
+      </div>
     </div>
-    <div class="col-xl-6">
-      {% include 'siped/components/_tarjeta_sincronizacion_maestra.html' %}
-      {% include 'siped/components/_tarjeta_sincronizacion_movimientos.html' %}
-      {% include 'siped/components/_tarjeta_descarga_pdf.html' %}
+
+    <div class="tab-pane fade"
+         id="tab-sync-busquedas"
+         role="tabpanel"
+         aria-labelledby="tab-sync-busquedas-btn"
+         tabindex="0">
+      <div class="row g-3">
+        <div class="col-xl-7">
+          {% include 'siped/components/_tarjeta_busqueda_avanzada.html' %}
+        </div>
+        <div class="col-xl-5">
+          {% include 'siped/components/_tarjeta_busqueda_publica.html' %}
+        </div>
+      </div>
     </div>
   </div>
 {% endblock siped_content %}

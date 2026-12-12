@@ -140,7 +140,7 @@ body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: var(--texto-md);
   line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
@@ -243,7 +243,7 @@ svg {
 }
 
 .topbar-marca {
-  font-size: .7rem;
+  font-size: .75rem;
   font-weight: 700;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -353,7 +353,7 @@ svg {
   border-radius: var(--radio-pill);
   background: var(--error-solid);
   color: var(--sobre-error);
-  font-size: .68rem;
+  font-size: .75rem;
   font-style: normal;
   font-weight: 700;
   line-height: 17px;

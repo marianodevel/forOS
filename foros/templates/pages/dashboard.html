@@ -2,7 +2,7 @@
 
 {% load static i18n %}
 
-{% block title %}Dashboard — Foros{% endblock title %}
+{% block title %}Resumen — foros{% endblock title %}
 
 {% block css %}
   {{ block.super }}
@@ -12,31 +12,97 @@
 {% block htmx %}{% include "_htmx.html" %}{% endblock htmx %}
 
 {% block content %}
-  <div class="py-4 px-2 dashboard-wrapper">
+  <div class="py-3 px-2 dashboard-wrapper">
     {# Encabezado #}
-    <div class="page-header d-flex justify-content-between align-items-end">
-      <div>
-        <nav aria-label="Ruta de navegación">
-          <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{% url 'home' %}">Inicio</a></li>
-            <li class="breadcrumb-item active">
-              <a href="{% url 'dashboard' %}" aria-current="page">Dashboard</a>
-            </li>
-          </ol>
-        </nav>
-        <h1>Dashboard</h1>
-      </div>
+    <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h1 class="h3 mb-0">Resumen</h1>
       {% if request.user.is_authenticated %}
-        <a href="{% url 'siped:indice' %}" class="dashboard-siped-link">
-          <i class="bi bi-robot me-1" aria-hidden="true"></i> SIPED
-        </a>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          {% if siped_conectado and not siped_sesion_activa %}
+            <a href="{% url 'siped:login' %}?renovar=1" class="btn btn-sm btn-warning">
+              <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Sesión SIPED vencida — Renovar
+            </a>
+          {% elif siped_conectado %}
+            <a href="{% url 'siped:indice' %}" class="dashboard-siped-link">
+              <i class="bi bi-building-check me-1" aria-hidden="true"></i>SIPED activo
+              {% if siped_novedades_sin_ver %}
+                <span class="badge badge-pendientes-nord rounded-pill ms-1">{{ siped_novedades_sin_ver }}</span>
+              {% endif %}
+            </a>
+          {% else %}
+            <a href="{% url 'siped:login' %}" class="dashboard-siped-link">
+              <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Conectar SIPED
+            </a>
+          {% endif %}
+          <a href="{% url 'core:tablero_causas' %}" class="btn btn-sm btn-primary">
+            <i class="bi bi-kanban me-1" aria-hidden="true"></i>Abrir tablero
+          </a>
+        </div>
       {% endif %}
     </div>
 
     {# Grilla de widgets #}
     <div class="row g-3">
+      {# ── Agenda del día ── #}
+      <div class="col-12 col-lg-6">
+        <div class="widget">
+          <div class="widget-header">
+            <div class="widget-icon icon-age"><i class="bi bi-calendar-check" aria-hidden="true"></i></div>
+            <h2>Agenda del día</h2>
+          </div>
+          {% include "agenda/_dia.html" with dia=agenda_dia %}
+        </div>
+      </div>
+
+      {# ── Pendientes del Tablero ── #}
+      <div class="col-12 col-lg-6">
+        <div class="widget">
+          <div class="widget-header justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+              <div class="widget-icon icon-tab"><i class="bi bi-kanban" aria-hidden="true"></i></div>
+              <h2>Pendientes del Tablero</h2>
+            </div>
+            {% if total_pendientes_tablero %}
+              <span class="badge badge-pendientes-nord rounded-pill tabular-nums">{{ total_pendientes_tablero }}</span>
+            {% endif %}
+          </div>
+          <div class="widget-body widget-body-compact">
+            {% if pendientes_tablero %}
+              <ul class="exp-list">
+                {% for celda in pendientes_tablero %}
+                  <li class="exp-item">
+                    <a href="{% url 'core:tablero_causas' %}?causa={{ celda.causa_id }}" class="exp-link">
+                      <span class="exp-nro font-mono-data">{{ celda.causa.numero }}</span>
+                      <span class="exp-car">
+                        <strong>{{ celda.titulo }}</strong>
+                        <span class="text-body-secondary"> — {{ celda.causa.caratula|default:"Sin carátula"|truncatechars:45 }}</span>
+                      </span>
+                      <span class="exp-date font-mono-data">{% if celda.fecha %}{{ celda.fecha|date:"d/m/Y" }}{% else %}Sin fecha{% endif %}</span>
+                    </a>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="small text-body-secondary mb-0 py-2">No hay pendientes urgentes registrados en el tablero.</p>
+            {% endif %}
+          </div>
+          <div class="widget-footer">
+            <span class="f-muted">
+              {% if total_pendientes_tablero %}
+                Mostrando {{ pendientes_tablero|length }} de {{ total_pendientes_tablero }} pendiente{{ total_pendientes_tablero|pluralize:"s" }}
+              {% else %}
+                Tablero al día
+              {% endif %}
+            </span>
+            <a href="{% url 'core:tablero_causas' %}" class="f-link">
+              Ir al tablero <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
       {# ── Calendario ── #}
-      <div class="col-12 col-lg-4">
+      <div class="col-12 col-lg-5">
         <div class="widget">
           <div class="widget-header">
             <div class="widget-icon icon-cal"><i class="bi bi-calendar3" aria-hidden="true"></i></div>
@@ -46,19 +112,8 @@
         </div>
       </div>
 
-      {# ── Agenda del día ── #}
-      <div class="col-12 col-lg-4">
-        <div class="widget">
-          <div class="widget-header">
-            <div class="widget-icon icon-age"><i class="bi bi-calendar-check" aria-hidden="true"></i></div>
-            <h2>Agenda</h2>
-          </div>
-          {% include "agenda/_dia.html" with dia=agenda_dia %}
-        </div>
-      </div>
-
       {# ── Causas recientes ── #}
-      <div class="col-12 col-lg-4">
+      <div class="col-12 col-lg-7">
         <div class="widget">
           <div class="widget-header">
             <div class="widget-icon icon-exp"><i class="bi bi-folder2-open" aria-hidden="true"></i></div>
@@ -69,10 +124,17 @@
               <ul class="exp-list">
                 {% for causa in causas_recientes %}
                   <li class="exp-item">
-                    <a href="{% url 'core:causa_detalle' causa.pk %}" class="text-decoration-none d-contents text-reset">
-                      <span class="exp-nro">{{ causa.numero }}</span>
-                      <span class="exp-car" title="{{ causa.caratula }}">{{ causa.caratula|default:"Sin carátula"|truncatechars:40 }}</span>
-                      <span class="exp-date">{% if causa.fecha_ult_mov %}{{ causa.fecha_ult_mov|date:"d/m/Y" }}{% else %}—{% endif %}</span>
+                    <a href="{% url 'core:causa_detalle' causa.pk %}" class="exp-link">
+                      <span class="exp-nro font-mono-data">{{ causa.numero }}</span>
+                      <span class="exp-car">
+                        {{ causa.caratula|default:"Sin carátula"|truncatechars:40 }}
+                        {% if causa.estado or causa.juzgado %}
+                          <span class="d-block small text-body-secondary text-truncate">
+                            {{ causa.estado|default:"" }}{% if causa.estado and causa.juzgado %} · {% endif %}{{ causa.juzgado.nombre|default:"" }}
+                          </span>
+                        {% endif %}
+                      </span>
+                      <span class="exp-date font-mono-data">{% if causa.fecha_ult_mov %}{{ causa.fecha_ult_mov|date:"d/m/Y" }}{% else %}—{% endif %}</span>
                     </a>
                   </li>
                 {% endfor %}

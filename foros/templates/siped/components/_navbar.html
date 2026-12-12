@@ -1,20 +1,40 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark rounded shadow-sm mb-4"
-     aria-label="SIPED">
-  <div class="container-fluid">
-    <span class="navbar-brand mb-0 fw-semibold">
-      <i class="bi bi-robot me-2" aria-hidden="true"></i>SIPED Scraper
-    </span>
-    <div class="d-flex align-items-center text-white flex-wrap gap-2">
-      <span class="me-2 small">Usuario: <strong>{{ username }}</strong></span>
-      <a href="{% url 'siped:login' %}?renovar=1"
-         class="btn btn-sm btn-outline-warning"
-         title="Volver a ingresar las credenciales de la intranet">
-        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> Renovar sesión
-      </a>
-      <form method="post" action="{% url 'siped:logout' %}" class="d-inline">
+<section class="card mb-4" aria-label="Conexión con Intranet SIPED">
+  <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <span class="fw-semibold">
+        <i class="bi bi-building-check me-1" aria-hidden="true"></i>Intranet SIPED
+      </span>
+      <span class="small text-body-secondary">Usuario: <strong>{{ username }}</strong></span>
+      {% if sesion_activa is True %}
+        <span class="badge badge-nord-exito">Sesión activa</span>
+      {% elif sesion_activa is False %}
+        <span class="badge badge-pendientes-nord">Sesión vencida</span>
+      {% else %}
+        <span class="badge bg-body-secondary text-body border">Sin verificar</span>
+      {% endif %}
+    </div>
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      {% if sesion_activa is not False %}
+        <a href="{% url 'siped:login' %}?renovar=1"
+           class="btn btn-sm btn-outline-secondary"
+           title="Volver a ingresar las credenciales de la intranet">
+          <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> Renovar sesión
+        </a>
+      {% endif %}
+      <form method="post"
+            action="{% url 'siped:logout' %}"
+            class="d-inline"
+            data-confirmar="¿Desconectar tu sesión de la intranet SIPED? Se detendrá la revisión automática de novedades hasta que vuelvas a ingresar.">
         {% csrf_token %}
-        <button type="submit" class="btn btn-sm btn-outline-light">Cerrar Sesión</button>
+        <button type="submit" class="btn btn-sm btn-outline-danger">Desconectar SIPED</button>
       </form>
     </div>
   </div>
-</nav>
+  {% if sesion_activa is False %}
+    <div class="card-footer bg-danger-subtle text-danger-emphasis py-2 px-3 small d-flex flex-wrap justify-content-between align-items-center gap-2"
+         role="alert">
+      <span>La sesión de la intranet SIPED expiró. Renovala para retomar la sincronización y las novedades.</span>
+      <a href="{% url 'siped:login' %}?renovar=1" class="btn btn-sm btn-danger">Volver a ingresar</a>
+    </div>
+  {% endif %}
+</section>

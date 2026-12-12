@@ -89,24 +89,17 @@
                   <li class="nav-item">
                     <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
                        {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}
-                       href="{% url 'dashboard' %}">Dashboard</a>
+                       href="{% url 'dashboard' %}">Resumen</a>
                   </li>
-                  <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle {% if request.resolver_match.namespace == 'core' %}active{% endif %}"
-                       href="#"
-                       role="button"
-                       data-bs-toggle="dropdown"
-                       aria-expanded="false">Causas</a>
-                    <ul class="dropdown-menu">
-                      <li>
-                        <a class="dropdown-item {% if request.resolver_match.url_name == 'causa_lista' %}active{% endif %}"
-                           href="{% url 'core:causa_lista' %}">Lista de causas</a>
-                      </li>
-                      <li>
-                        <a class="dropdown-item {% if request.resolver_match.url_name == 'tablero_causas' %}active{% endif %}"
-                           href="{% url 'core:tablero_causas' %}">Tablero</a>
-                      </li>
-                    </ul>
+                  <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'tablero_causas' %}active{% endif %}"
+                       {% if request.resolver_match.url_name == 'tablero_causas' %}aria-current="page"{% endif %}
+                       href="{% url 'core:tablero_causas' %}">Tablero</a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.namespace == 'core' and request.resolver_match.url_name != 'tablero_causas' %}active{% endif %}"
+                       {% if request.resolver_match.namespace == 'core' and request.resolver_match.url_name != 'tablero_causas' %}aria-current="page"{% endif %}
+                       href="{% url 'core:causa_lista' %}">Causas</a>
                   </li>
                   <li class="nav-item">
                     <a class="nav-link {% if request.resolver_match.namespace == 'agenda' %}active{% endif %}"
@@ -122,9 +115,6 @@
                     <a class="nav-link {% if request.resolver_match.namespace == 'siped' %}active{% endif %}"
                        {% if request.resolver_match.namespace == 'siped' %}aria-current="page"{% endif %}
                        href="{% url 'siped:indice' %}">SIPED</a>
-                  </li>
-                  <li class="nav-item">
-                    <a class="nav-link" href="{% url 'account_logout' %}">{% translate "Salir" %}</a>
                   </li>
                 {% else %}
                   <li class="nav-item">
@@ -148,37 +138,47 @@
                   </li>
                 {% endif %}
               </ul>
-              <div class="d-flex align-items-center ms-md-2 my-2 my-md-0">
+              <div class="d-flex align-items-center gap-2 ms-md-auto my-2 my-md-0 flex-wrap">
+                {% if request.user.is_authenticated %}
+                  <span class="navbar-text small text-light opacity-75 me-1">{{ request.user.username }}</span>
+                {% endif %}
                 <button type="button"
                         class="btn btn-sm btn-tema-foros"
-                        id="btnTemaForos">
+                        id="btnTemaForos"
+                        title="Cambiar tema">
                   <span class="tema-opcion-oscuro">
                     <i class="bi bi-moon-stars" aria-hidden="true"></i>
-                    <span class="visually-hidden">Cambiar a modo oscuro</span>
+                    <span class="tema-label ms-1">Modo oscuro</span>
                   </span>
                   <span class="tema-opcion-claro">
                     <i class="bi bi-sun" aria-hidden="true"></i>
-                    <span class="visually-hidden">Cambiar a modo claro</span>
+                    <span class="tema-label ms-1">Modo claro</span>
                   </span>
                 </button>
+                {% if request.user.is_authenticated %}
+                  <a class="btn btn-sm btn-outline-light" href="{% url 'account_logout' %}">{% translate "Salir" %}</a>
+                {% endif %}
               </div>
             </div>
           </div>
         </nav>
       </header>
-      <main class="container" id="contenido-principal">
-        {% if messages %}
-          {% for message in messages %}
-            <div class="alert alert-dismissible {% if message.tags %}alert-{{ message.tags }}{% endif %}"
-                 role="{% if 'error' in message.tags or 'warning' in message.tags %}alert{% else %}status{% endif %}">
-              {{ message }}
-              <button type="button"
-                      class="btn-close"
-                      data-bs-dismiss="alert"
-                      aria-label="Cerrar"></button>
-            </div>
-          {% endfor %}
-        {% endif %}
+      <main class="{% block main_class %}container{% endblock main_class %}" id="contenido-principal">
+        <div id="foros-htmx-error" class="alert alert-danger d-none" role="alert"></div>
+        {% block messages %}
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert alert-dismissible {% if message.tags %}alert-{{ message.tags }}{% endif %}"
+                   role="{% if 'error' in message.tags or 'warning' in message.tags %}alert{% else %}status{% endif %}">
+                {{ message }}
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert"
+                        aria-label="Cerrar"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endblock messages %}
         {% block main %}
           {% block content %}
             <p>Sistema de gestión de estudios jurídicos.</p>
@@ -186,6 +186,17 @@
         {% endblock main %}
       </main>
     {% endblock body %}
+    <dialog id="foros-confirm-dialog"
+            class="siped-dialog"
+            aria-labelledby="foros-confirm-titulo"
+            aria-describedby="foros-confirm-mensaje">
+      <h2 id="foros-confirm-titulo" class="h5 mb-2">Confirmar acción</h2>
+      <p id="foros-confirm-mensaje" class="mb-4 text-body-secondary"></p>
+      <form method="dialog" class="d-flex justify-content-end gap-2">
+        <button type="submit" value="cancelar" class="btn btn-secondary btn-sm" autofocus>Cancelar</button>
+        <button type="submit" value="confirmar" class="btn btn-danger btn-sm">Confirmar</button>
+      </form>
+    </dialog>
     {% block modal %}
     {% endblock modal %}
     {% block inline_javascript %}

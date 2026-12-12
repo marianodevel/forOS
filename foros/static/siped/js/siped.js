@@ -172,48 +172,18 @@
     });
   }
 
-  function inicializarConfirmaciones() {
-    const dialog = document.getElementById("siped-confirm-dialog");
-    const mensajeEl = document.getElementById("siped-confirm-mensaje");
-    let formPendiente = null;
-
-    if (dialog && dialog.dataset.confirmListo !== "1") {
-      dialog.dataset.confirmListo = "1";
-      dialog.addEventListener("close", () => {
-        const resultado = dialog.returnValue;
-        dialog.returnValue = "";
-        const form = formPendiente;
-        formPendiente = null;
-        if (resultado === "confirmar" && form) {
-          form.dataset.confirmado = "1";
-          form.submit();
-        }
-      });
+  function inicializarLoginSubmit() {
+    const btnLogin = document.getElementById("revelar-password-desktop");
+    const form = btnLogin ? btnLogin.closest("form") : null;
+    if (!form || form.dataset.submitGuard === "1") {
+      return;
     }
-
-    document.querySelectorAll("form[data-confirmar]").forEach((form) => {
-      if (form.dataset.confirmHandler === "1") return;
-      form.dataset.confirmHandler = "1";
-
-      form.addEventListener("submit", (event) => {
-        if (form.dataset.confirmado === "1") {
-          delete form.dataset.confirmado;
-          return;
-        }
-        event.preventDefault();
-        const texto = form.dataset.confirmar || "¿Confirmar esta acción?";
-        if (dialog && typeof dialog.showModal === "function" && mensajeEl) {
-          formPendiente = form;
-          mensajeEl.textContent = texto;
-          dialog.returnValue = "";
-          dialog.showModal();
-          const cancelar = dialog.querySelector('button[value="cancelar"]');
-          if (cancelar) cancelar.focus();
-        } else if (window.confirm(texto)) {
-          form.dataset.confirmado = "1";
-          form.submit();
-        }
-      });
+    form.dataset.submitGuard = "1";
+    form.addEventListener("submit", () => {
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+      }
     });
   }
 
@@ -657,7 +627,7 @@
     inicializarCsvIndividual();
     inicializarBuscadorExpedienteIndividual();
     inicializarRevelarPassword();
-    inicializarConfirmaciones();
+    inicializarLoginSubmit();
   }
 
   if (document.readyState === "loading") {
