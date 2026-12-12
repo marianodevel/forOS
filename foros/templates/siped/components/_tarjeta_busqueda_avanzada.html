@@ -101,7 +101,7 @@
     </div>
 
     <div id="contenedor-lista-busquedas"
-         class="border rounded p-2 bg-light siped-scroll-sm"
+         class="border rounded p-2 bg-body-tertiary siped-scroll-sm"
          hx-get="{% url 'siped:fragmento_busquedas' %}"
          hx-trigger="actualizar_listas from:body">
       {% include 'siped/_fragmento_busquedas.html' %}

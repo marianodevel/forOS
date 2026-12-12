@@ -11,7 +11,7 @@
         {% if total_novedades %}
           <form method="post" action="{% url 'siped:marcar_novedades_vistas' %}" class="mb-0">
             {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-dark">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">
               <i class="bi bi-check2-all me-1" aria-hidden="true"></i> Marcar como vistas
             </button>
           </form>

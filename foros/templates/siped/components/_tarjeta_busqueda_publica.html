@@ -1,5 +1,5 @@
 <section class="card mb-4" aria-labelledby="titulo-acceso-publico">
-  <div class="card-header" style="background-color: var(--nord5); color: var(--nord0);">
+  <div class="card-header">
     <h2 id="titulo-acceso-publico" class="h6 mb-0 fw-semibold">Acceso Público</h2>
   </div>
   <div class="card-body">
@@ -47,7 +47,7 @@
       </label>
       <div class="input-group input-group-sm mb-2">
         {{ form_publica.link_detalle_seleccionado }}
-        <button class="btn btn-outline-info text-dark" type="submit" {% if not existe_publico_csv %}disabled{% endif %}>
+        <button class="btn btn-outline-primary" type="submit" {% if not existe_publico_csv %}disabled{% endif %}>
           Descargar PDFs
         </button>
       </div>
