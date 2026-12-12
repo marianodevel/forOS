@@ -10,7 +10,7 @@
         {% endif %}
       </small>
     {% endwith %}
-    {% if mov.codigo_escrito %}<span class="badge bg-light text-dark border">{{ mov.codigo_escrito }}</span>{% endif %}
+    {% if mov.codigo_escrito %}<span class="badge bg-body-secondary text-body border">{{ mov.codigo_escrito }}</span>{% endif %}
   </div>
   <p class="mb-2 siped-movimiento-descripcion">{{ mov.descripcion|default:"Sin texto" }}</p>
   <div class="small text-muted d-flex flex-wrap gap-3">
@@ -48,7 +48,7 @@
           <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Ver expediente en la intranet
         </a>
       {% elif not documentos %}
-        <span class="badge bg-light text-muted border">Sin adjuntos</span>
+        <span class="badge bg-body-secondary text-body-secondary border">Sin adjuntos</span>
       {% endif %}
     </div>
   {% endwith %}

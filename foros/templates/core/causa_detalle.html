@@ -18,10 +18,10 @@
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
     <div>
       <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-        <span class="badge text-bg-light border font-mono-data fs-6">{{ causa.numero }}</span>
+        <span class="badge bg-body-secondary text-body border font-mono-data fs-6">{{ causa.numero }}</span>
         <span class="badge text-bg-secondary">{{ causa.get_tipo_display }}</span>
         {% if causa.estado %}
-          <span class="badge text-bg-light border text-dark">{{ causa.estado }}</span>
+          <span class="badge bg-body-secondary text-body border">{{ causa.estado }}</span>
         {% endif %}
         {% if causa.inactiva_tablero %}
           <span class="badge text-bg-secondary">Inactiva en tablero</span>
@@ -130,7 +130,7 @@
               aria-controls="tab-movimientos"
               aria-selected="{% if tab_inicial == 'movimientos' %}true{% else %}false{% endif %}">
         <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Movimientos
-        <span class="badge rounded-pill text-bg-light border ms-1 tabular-nums">{{ movimientos|length }}</span>
+        <span class="badge rounded-pill bg-body-secondary text-body border ms-1 tabular-nums">{{ movimientos|length }}</span>
       </button>
     </li>
     <li class="nav-item" role="presentation">
@@ -144,7 +144,7 @@
               aria-controls="tab-eventos"
               aria-selected="{% if tab_inicial == 'eventos' %}true{% else %}false{% endif %}">
         <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Eventos
-        <span class="badge rounded-pill text-bg-light border ms-1 tabular-nums">{{ eventos|length }}</span>
+        <span class="badge rounded-pill bg-body-secondary text-body border ms-1 tabular-nums">{{ eventos|length }}</span>
       </button>
     </li>
     <li class="nav-item" role="presentation">
@@ -158,13 +158,13 @@
               aria-controls="tab-contactos"
               aria-selected="false">
         <i class="bi bi-people me-1" aria-hidden="true"></i>Contactos
-        <span class="badge rounded-pill text-bg-light border ms-1 tabular-nums">{{ vinculos|length }}</span>
+        <span class="badge rounded-pill bg-body-secondary text-body border ms-1 tabular-nums">{{ vinculos|length }}</span>
       </button>
     </li>
   </ul>
 
   <!-- Contenido de las pestañas -->
-  <div class="tab-content bg-white border border-top-0 rounded-bottom p-3 p-md-4 shadow-sm" id="causaTabsContent">
+  <div class="tab-content bg-body border border-top-0 rounded-bottom p-3 p-md-4 shadow-sm" id="causaTabsContent">
     <!-- Pestaña 1: Movimientos SIPED -->
     <div class="tab-pane fade {% if tab_inicial == 'movimientos' %}show active{% endif %}"
          id="tab-movimientos"
@@ -176,7 +176,7 @@
         <div class="d-flex flex-wrap align-items-center gap-2">
           {% if movimientos %}
             <div class="input-group input-group-sm" style="max-width: 260px;">
-              <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
+              <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
               <input type="search"
                      class="form-control"
                      id="filtroMovimientos"

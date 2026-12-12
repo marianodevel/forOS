@@ -116,7 +116,7 @@
     </div>
 
     <div id="contenedor-lista-pdfs"
-         class="border rounded p-2 bg-light siped-scroll-md"
+         class="border rounded p-2 bg-body-tertiary siped-scroll-md"
          hx-get="{% url 'siped:fragmento_pdfs' %}"
          hx-trigger="actualizar_listas from:body">
       {% include 'siped/_fragmento_pdfs.html' %}

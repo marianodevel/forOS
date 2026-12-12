@@ -531,4 +531,60 @@
       aplicarFiltro();
     }
   }
+
+  var CLAVE_TEMA = "color-scheme";
+  var mediaOscuroMovil = window.matchMedia("(prefers-color-scheme: dark)");
+  var selectTema = document.getElementById("movil-tema-select");
+
+  function leerTemaMovil() {
+    try {
+      var val = localStorage.getItem(CLAVE_TEMA);
+      return val === "dark" || val === "light" ? val : null;
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function aplicarTemaMovil(guardado) {
+    var meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) {
+      meta.content = guardado || "light dark";
+    }
+    var efectivo = guardado || (mediaOscuroMovil.matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-bs-theme", efectivo);
+    if (selectTema) {
+      selectTema.value = guardado || "system";
+    }
+  }
+
+  if (selectTema) {
+    selectTema.addEventListener("change", function () {
+      var elegido = selectTema.value;
+      if (elegido === "dark" || elegido === "light") {
+        try {
+          localStorage.setItem(CLAVE_TEMA, elegido);
+        } catch (_e) {}
+        aplicarTemaMovil(elegido);
+      } else {
+        try {
+          localStorage.removeItem(CLAVE_TEMA);
+        } catch (_e) {}
+        aplicarTemaMovil(null);
+      }
+    });
+  }
+
+  mediaOscuroMovil.addEventListener("change", function () {
+    if (!leerTemaMovil()) {
+      aplicarTemaMovil(null);
+    }
+  });
+
+  window.addEventListener("storage", function (evento) {
+    if (evento.key === CLAVE_TEMA || evento.key === null) {
+      aplicarTemaMovil(leerTemaMovil());
+    }
+  });
+
+  aplicarTemaMovil(leerTemaMovil());
 })();

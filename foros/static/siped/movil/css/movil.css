@@ -20,6 +20,8 @@
   --exito-suave: #f3f8ef;
   --error: #bf616a;
   --error-suave: #fdf2f3;
+  --error-solid: #a8424c;
+  --sobre-error: #ffffff;
   --aviso: #ebcb8b;
   --aviso-suave: #fdf8ec;
 
@@ -51,32 +53,74 @@
   --transicion: 160ms ease-out;
 }
 
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+:root[data-bs-theme="dark"] {
+  --fondo: #2e3440;
+  --superficie: #3b4252;
+  --superficie-2: #434c5e;
+  --texto: #eceff4;
+  --texto-suave: #b8c3d6;
+  --borde: #4c566a;
+
+  --primario: #88c0d0;
+  --primario-oscuro: #81a1c1;
+  --primario-suave: #2c3a4c;
+  --sobre-primario: #2e3440;
+  --enlace: #88c0d0;
+  --foco: #88c0d0;
+
+  --acento: #d08770;
+  --exito: #a3be8c;
+  --exito-suave: #2f3e34;
+  --error: #d06f79;
+  --error-suave: #432d35;
+  --error-solid: #b44c57;
+  --sobre-error: #ffffff;
+  --aviso: #ebcb8b;
+  --aviso-suave: #463d2d;
+
+  --topbar-inicio: #242933;
+  --topbar-fin: #2e3440;
+
+  --sombra: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 20px rgba(0, 0, 0, .3);
+  --sombra-alta: 0 12px 30px rgba(0, 0, 0, .5);
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: #0b1220;
-    --superficie: #121a2b;
-    --superficie-2: #1a2438;
-    --texto: #e5eaf3;
-    --texto-suave: #9aa6bc;
-    --borde: #26324a;
+  :root:not([data-bs-theme="light"]) {
+    --fondo: #2e3440;
+    --superficie: #3b4252;
+    --superficie-2: #434c5e;
+    --texto: #eceff4;
+    --texto-suave: #b8c3d6;
+    --borde: #4c566a;
 
-    --primario: #2563eb;
-    --primario-oscuro: #1d4ed8;
-    --primario-suave: #1b2a4a;
-    --sobre-primario: #ffffff;
-    --enlace: #8ab4ff;
-    --foco: #8ab4ff;
+    --primario: #88c0d0;
+    --primario-oscuro: #81a1c1;
+    --primario-suave: #2c3a4c;
+    --sobre-primario: #2e3440;
+    --enlace: #88c0d0;
+    --foco: #88c0d0;
 
-    --acento: #f0b35a;
-    --exito: #4ade80;
-    --exito-suave: #10281c;
-    --error: #f87171;
-    --error-suave: #2a1416;
-    --aviso: #f0b35a;
-    --aviso-suave: #2a2210;
+    --acento: #d08770;
+    --exito: #a3be8c;
+    --exito-suave: #2f3e34;
+    --error: #d06f79;
+    --error-suave: #432d35;
+    --error-solid: #b44c57;
+    --sobre-error: #ffffff;
+    --aviso: #ebcb8b;
+    --aviso-suave: #463d2d;
 
-    --topbar-inicio: #16233d;
-    --topbar-fin: #0b1220;
+    --topbar-inicio: #242933;
+    --topbar-fin: #2e3440;
 
     --sombra: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 20px rgba(0, 0, 0, .3);
     --sombra-alta: 0 12px 30px rgba(0, 0, 0, .5);
@@ -307,8 +351,8 @@ svg {
   min-width: 17px;
   padding: 0 4px;
   border-radius: var(--radio-pill);
-  background: var(--error);
-  color: #fff;
+  background: var(--error-solid);
+  color: var(--sobre-error);
   font-size: .68rem;
   font-style: normal;
   font-weight: 700;
@@ -333,23 +377,26 @@ svg {
   gap: var(--esp-2);
   margin-top: var(--esp-3);
   padding: var(--esp-3) var(--esp-3) var(--esp-3) 14px;
-  border-left: 4px solid var(--enlace);
+  border: 1px solid var(--primario);
   border-radius: var(--radio-sm);
-  background: var(--superficie);
+  background: var(--primario-suave);
   box-shadow: var(--sombra);
   font-size: var(--texto-sm);
 }
 
 .mensaje.success {
-  border-left-color: var(--exito);
+  background: var(--exito-suave);
+  border-color: var(--exito);
 }
 
 .mensaje.error {
-  border-left-color: var(--error);
+  background: var(--error-suave);
+  border-color: var(--error);
 }
 
 .mensaje.warning {
-  border-left-color: var(--aviso);
+  background: var(--aviso-suave);
+  border-color: var(--aviso);
 }
 
 .mensaje-cerrar {
@@ -394,8 +441,8 @@ svg {
 }
 
 .toast.error {
-  background: var(--error);
-  color: #fff;
+  background: var(--error-solid);
+  color: var(--sobre-error);
 }
 
 .toast-cerrar {
@@ -721,7 +768,8 @@ dialog.dialogo p {
 
 input[type="text"],
 input[type="password"],
-input[type="search"] {
+input[type="search"],
+select.campo-control {
   width: 100%;
   min-height: 48px;
   padding: 12px 14px;
@@ -738,7 +786,8 @@ input[type="search"] {
   padding-right: 44px;
 }
 
-input:focus {
+input:focus,
+select.campo-control:focus {
   border-color: var(--foco);
 }
 

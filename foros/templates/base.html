@@ -5,6 +5,22 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        var guardado = null;
+        try {
+          var v = localStorage.getItem("color-scheme");
+          if (v === "dark" || v === "light") guardado = v;
+        } catch (e) {}
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = guardado || "light dark";
+        var efectivo =
+          guardado ||
+          (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-bs-theme", efectivo);
+      })();
+    </script>
     <title>
       {% block title %}
         foros
@@ -132,6 +148,20 @@
                   </li>
                 {% endif %}
               </ul>
+              <div class="d-flex align-items-center ms-md-2 my-2 my-md-0">
+                <button type="button"
+                        class="btn btn-sm btn-tema-foros"
+                        id="btnTemaForos">
+                  <span class="tema-opcion-oscuro">
+                    <i class="bi bi-moon-stars" aria-hidden="true"></i>
+                    <span class="visually-hidden">Cambiar a modo oscuro</span>
+                  </span>
+                  <span class="tema-opcion-claro">
+                    <i class="bi bi-sun" aria-hidden="true"></i>
+                    <span class="visually-hidden">Cambiar a modo claro</span>
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </nav>

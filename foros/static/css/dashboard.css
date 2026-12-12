@@ -1,16 +1,67 @@
 /* Dashboard general de Foros */
 
 :root {
-  --f-accent: #1a3a5c;
+  --f-accent: var(--nord10, #5e81ac);
   --f-gold: #c8a84b;
-  --f-surface: #f7f6f3;
-  --f-border: #e4e1d8;
-  --f-text: #1c1c1c;
-  --f-muted: #6c6962;
-  --f-danger: #9b2226;
+  --f-surface: var(--nord5, #e5e9f0);
+  --f-card-bg: var(--foros-surface-base, #ffffff);
+  --f-border: var(--nord4, #d8dee9);
+  --f-text: var(--nord0, #2e3440);
+  --f-muted: var(--nord3, #4c566a);
+  --f-danger: var(--nord11, #bf616a);
+  --f-badge-bg: var(--nord5, #e5e9f0);
+  --f-icon-cal-bg: #eef3f8;
+  --f-icon-cal-fg: var(--nord10, #5e81ac);
+  --f-icon-age-bg: #fdf6e3;
+  --f-icon-age-fg: #a07820;
+  --f-icon-exp-bg: #eef8f3;
+  --f-icon-exp-fg: #1a5c3a;
+  --f-today-fg: #ffffff;
   --radius: 10px;
-  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.06), 0 2px 12px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.09);
+  --shadow-sm: 0 1px 4px rgba(46, 52, 64, 0.06), 0 2px 12px rgba(46, 52, 64, 0.04);
+  --shadow-md: 0 4px 20px rgba(46, 52, 64, 0.1);
+}
+
+[data-bs-theme="dark"] {
+  --f-accent: var(--nord8, #88c0d0);
+  --f-surface: var(--nord2, #434c5e);
+  --f-card-bg: var(--nord1, #3b4252);
+  --f-border: var(--nord3, #4c566a);
+  --f-text: var(--nord6, #eceff4);
+  --f-muted: #b8c3d6;
+  --f-danger: #d06f79;
+  --f-badge-bg: var(--nord2, #434c5e);
+  --f-icon-cal-bg: #2c3a4c;
+  --f-icon-cal-fg: var(--nord8, #88c0d0);
+  --f-icon-age-bg: #463d2d;
+  --f-icon-age-fg: var(--nord13, #ebcb8b);
+  --f-icon-exp-bg: #2f3e34;
+  --f-icon-exp-fg: var(--nord14, #a3be8c);
+  --f-today-fg: var(--nord0, #2e3440);
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.25), 0 2px 12px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme="light"]) {
+    --f-accent: var(--nord8, #88c0d0);
+    --f-surface: var(--nord2, #434c5e);
+    --f-card-bg: var(--nord1, #3b4252);
+    --f-border: var(--nord3, #4c566a);
+    --f-text: var(--nord6, #eceff4);
+    --f-muted: #b8c3d6;
+    --f-danger: #d06f79;
+    --f-badge-bg: var(--nord2, #434c5e);
+    --f-icon-cal-bg: #2c3a4c;
+    --f-icon-cal-fg: var(--nord8, #88c0d0);
+    --f-icon-age-bg: #463d2d;
+    --f-icon-age-fg: var(--nord13, #ebcb8b);
+    --f-icon-exp-bg: #2f3e34;
+    --f-icon-exp-fg: var(--nord14, #a3be8c);
+    --f-today-fg: var(--nord0, #2e3440);
+    --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.25), 0 2px 12px rgba(0, 0, 0, 0.2);
+    --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.35);
+  }
 }
 
 .dashboard-wrapper {
@@ -79,7 +130,7 @@
 
 /* ── Widget ── */
 .widget {
-  background: #ffffff;
+  background: var(--f-card-bg);
   border: 1px solid var(--f-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
@@ -142,18 +193,18 @@
 
 /* ── Colores de iconos por widget ── */
 .icon-cal {
-  background: #eef3f8;
-  color: var(--f-accent);
+  background: var(--f-icon-cal-bg);
+  color: var(--f-icon-cal-fg);
 }
 
 .icon-age {
-  background: #fdf6e3;
-  color: #a07820;
+  background: var(--f-icon-age-bg);
+  color: var(--f-icon-age-fg);
 }
 
 .icon-exp {
-  background: #eef8f3;
-  color: #1a5c3a;
+  background: var(--f-icon-exp-bg);
+  color: var(--f-icon-exp-fg);
 }
 
 /* ── Placeholder ── */
@@ -183,7 +234,7 @@
   font-weight: 500;
   padding: 2px 10px;
   border-radius: 20px;
-  background: #f0ede6;
+  background: var(--f-badge-bg);
   color: var(--f-muted);
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -228,7 +279,7 @@
 
 .cal-d.today {
   background: var(--f-accent);
-  color: #ffffff;
+  color: var(--f-today-fg);
   font-weight: 600;
 }
 
