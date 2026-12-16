@@ -875,7 +875,7 @@ def _opciones_select_intranet(
         error = JsonResponse({"error": mensaje_error}, status=502)
         return None, error
 
-    html = respuesta.content.decode("iso-8859-1", errors="replace")
+    html = respuesta.text
     return (
         JsonResponse({"opciones": parsers.parsear_opciones_select(html)}),
         None,

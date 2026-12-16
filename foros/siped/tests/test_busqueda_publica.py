@@ -28,12 +28,23 @@ def _respuesta(
     content_type: str = "text/html; charset=UTF-8",
 ):
     respuesta = Mock()
+    encoding = "utf-8"
+    if "charset=" in content_type.lower():
+        encoding = (
+            content_type.lower()
+            .split("charset=", 1)[1]
+            .split(";", 1)[0]
+            .strip()
+            .strip("\"'")
+            or "utf-8"
+        )
     if isinstance(contenido, bytes):
         respuesta.content = contenido
-        respuesta.text = contenido.decode("utf-8", errors="replace")
+        respuesta.text = contenido.decode(encoding, errors="replace")
     else:
-        respuesta.content = contenido.encode()
+        respuesta.content = contenido.encode(encoding)
         respuesta.text = contenido
+    respuesta.encoding = encoding
     respuesta.url = url
     respuesta.status_code = 200
     respuesta.headers = {"Content-Type": content_type}
@@ -308,7 +319,9 @@ class TestSecretarias:
             '<select name="id_secretaria"><option value="1">'
             "SECRETARÍA ÚNICA</option></select>"
         ).encode("iso-8859-1")
-        sesion = _sesion_falsa(_respuesta(html))
+        sesion = _sesion_falsa(
+            _respuesta(html, content_type="text/html; charset=iso-8859-1"),
+        )
 
         with patch(
             "foros.siped.views.session_manager.crear_sesion_con_cookies",
@@ -462,6 +475,27 @@ class TestDependencias:
         url = sesion.get.call_args.args[0]
         assert url.endswith("/siped/expediente/buscar/dependencia.php")
         assert sesion.get.call_args.kwargs["params"] == {"DEP_id": "18"}
+
+    def test_fragmento_dependencias_decodifica_utf8(self, cliente) -> None:
+        html = (
+            '<select name="id_dependencia"><option value="134">'
+            "JUZGADO DE PRIMERA INSTANCIA DE FAMILIA Nº 3</option></select>"
+        )
+        sesion = _sesion_falsa(_respuesta(html))
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(
+                reverse("siped:fragmento_dependencias"),
+                {"id_localidad": "18"},
+            )
+
+        assert (
+            respuesta.json()["opciones"][0]["label"]
+            == "JUZGADO DE PRIMERA INSTANCIA DE FAMILIA Nº 3"
+        )
 
     def test_fragmento_dependencias_sesion_expirada(self, cliente) -> None:
         sesion = _sesion_falsa(_respuesta(LOGIN_HTML))

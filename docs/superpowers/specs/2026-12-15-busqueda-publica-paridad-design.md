@@ -152,16 +152,25 @@ dependencias queda solo como respaldo visual mientras responde la red).
   opciones (`SECRETARIA NRO. DOS`, `SECRETARIA NRO. UNO`) y el parser las
   extrae; `dependencia.php?DEP_id=18` devuelve el `<select>` de dependencias
   de la localidad.
+- `dependencia.php` envía UTF-8 en el cuerpo y en el header
+  (`Content-Type: text/html; charset=UTF-8`) aunque el HTML conserve un meta
+  ISO-8859-1; se decodifica con el encoding de la respuesta para no perder
+  caracteres como `Nº`.
 - Con la sesión vencida, ambos endpoints y `submitPDF2.php` responden
   **HTTP 500** con `<script>parent.location = '.../expiro_la_session.php';</script>`.
   Por eso la autenticación se verifica sobre el cuerpo antes de
   `raise_for_status()`; de lo contrario se devolvía 502 en lugar de limpiar la
-  sesión y redirigir al login.
+  sesión y redirigir al login. Probado con un token realmente vencido: las
+  vistas nuevas devuelven 401 JSON o 302 al login y limpian `siped_cookies`.
+- `submitPDF2.php` con sesión activa y una búsqueda acotada
+  (`id_localidad=18`, `nro_expediente=1`, `anio=2025`) responde HTTP 200,
+  `application/pdf`, `%PDF-1.7` desde el offset 0 y
+  `Content-Disposition: attachment; filename=...`; la vista
+  `siped:listado_publico` devuelve 200 `application/pdf` inline con
+  `listado.pdf`.
 
 ## Queda para el builder
 
-- Validar `submitPDF2.php` con una sesión activa real y una búsqueda acotada
-  (la consulta amplia puede tardar mucho y bloquear la sesión PHP).
 - Definir detalle de estilos del combobox para selects de catálogo (Abogado
   tiene ~1000 opciones) y verificar rendimiento/UX.
 - Respetar los cambios no relacionados ya presentes en el working tree.
