@@ -36,45 +36,116 @@
 
         <details class="mb-3">
           <summary class="small fw-semibold mb-2">Más criterios de búsqueda</summary>
-          <div class="mb-2 pt-1">
-            <label for="{{ form_busqueda.abogado.id_for_label }}" class="form-label small mb-1 fw-bold">Abogado / Profesional</label>
-            {{ form_busqueda.abogado }}
-          </div>
+          <div class="pt-1">
+            <div class="row g-2">
+              <div class="col-md-6">
+                {% include 'siped/components/_select_buscable.html' with campo=form_busqueda.id_localidad etiqueta="Localidad" singular="localidad" plural="localidades" articulo="una" placeholder="Todas las localidades..." %}
+              </div>
+              <div class="col-md-6">
+                <div class="mb-2">
+                  <label for="{{ form_busqueda.id_dependencia.id_for_label }}" class="form-label small mb-1 fw-bold">Dependencia</label>
+                  {{ form_busqueda.id_dependencia }}
+                </div>
+              </div>
+            </div>
 
-          <div class="row g-2 mb-2">
-            <div class="col-4">
-              <label for="{{ form_busqueda.dnij.id_for_label }}" class="form-label small mb-1 fw-bold">DNI</label>
-              {{ form_busqueda.dnij }}
+            <div class="row g-2">
+              <div class="col-md-6">
+                {% include 'siped/components/_select_buscable.html' with campo=form_busqueda.id_secretaria etiqueta="Secretaría" singular="secretaría" plural="secretarías" articulo="una" placeholder="Todas las secretarías..." %}
+              </div>
+              <div class="col-md-6">
+                <div class="mb-2">
+                  <label for="{{ form_busqueda.juicio.id_for_label }}" class="form-label small mb-1 fw-bold">Tipo de Juicio</label>
+                  {{ form_busqueda.juicio }}
+                </div>
+              </div>
             </div>
-            <div class="col-4">
-              <label for="{{ form_busqueda.apellidoj.id_for_label }}" class="form-label small mb-1 fw-bold">Apellido</label>
-              {{ form_busqueda.apellidoj }}
-            </div>
-            <div class="col-4">
-              <label for="{{ form_busqueda.nombresj.id_for_label }}" class="form-label small mb-1 fw-bold">Nombre</label>
-              {{ form_busqueda.nombresj }}
-            </div>
-          </div>
 
-          <div class="row g-2 mb-2">
-            <div class="col-6">
-              <label for="{{ form_busqueda.id_localidad.id_for_label }}" class="form-label small mb-1 fw-bold">Localidad</label>
-              {{ form_busqueda.id_localidad }}
-            </div>
-            <div class="col-6">
-              <label for="{{ form_busqueda.id_dependencia.id_for_label }}" class="form-label small mb-1 fw-bold">Dependencia</label>
-              {{ form_busqueda.id_dependencia }}
-            </div>
-          </div>
+            {% include 'siped/components/_select_buscable.html' with campo=form_busqueda.abogado etiqueta="Abogado / Profesional" singular="abogado" plural="abogados" articulo="un" placeholder="Buscar por nombre, matrícula o DNI..." %}
 
-          <div class="row g-2">
-            <div class="col-6">
-              <label for="{{ form_busqueda.filtro_archivados.id_for_label }}" class="form-label small mb-1 fw-bold">Filtro Estado</label>
-              {{ form_busqueda.filtro_archivados }}
+            <div class="row g-2 mb-2">
+              <div class="col-4">
+                <label for="{{ form_busqueda.dnij.id_for_label }}" class="form-label small mb-1 fw-bold">DNI</label>
+                {{ form_busqueda.dnij }}
+              </div>
+              <div class="col-4">
+                <label for="{{ form_busqueda.apellidoj.id_for_label }}" class="form-label small mb-1 fw-bold">Apellido</label>
+                {{ form_busqueda.apellidoj }}
+              </div>
+              <div class="col-4">
+                <label for="{{ form_busqueda.nombresj.id_for_label }}" class="form-label small mb-1 fw-bold">Nombre</label>
+                {{ form_busqueda.nombresj }}
+              </div>
             </div>
-            <div class="col-6">
-              <label for="{{ form_busqueda.organismo_origen.id_for_label }}" class="form-label small mb-1 fw-bold">Origen</label>
-              {{ form_busqueda.organismo_origen }}
+
+            <div class="row g-2">
+              <div class="col-md-6">
+                <fieldset class="mb-2">
+                  <legend class="form-label small mb-1 fw-bold">Fecha de alta desde</legend>
+                  <div class="row g-1">
+                    <div class="col-4">
+                      <label for="{{ form_busqueda.fecha_alta_dia_desde.id_for_label }}" class="visually-hidden">Día desde</label>
+                      {{ form_busqueda.fecha_alta_dia_desde }}
+                    </div>
+                    <div class="col-4">
+                      <label for="{{ form_busqueda.fecha_alta_mes_desde.id_for_label }}" class="visually-hidden">Mes desde</label>
+                      {{ form_busqueda.fecha_alta_mes_desde }}
+                    </div>
+                    <div class="col-4">
+                      <label for="{{ form_busqueda.fecha_alta_anio_desde.id_for_label }}" class="visually-hidden">Año desde</label>
+                      {{ form_busqueda.fecha_alta_anio_desde }}
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+              <div class="col-md-6">
+                <fieldset class="mb-2">
+                  <legend class="form-label small mb-1 fw-bold">Fecha de alta hasta</legend>
+                  <div class="row g-1">
+                    <div class="col-4">
+                      <label for="{{ form_busqueda.fecha_alta_dia_hasta.id_for_label }}" class="visually-hidden">Día hasta</label>
+                      {{ form_busqueda.fecha_alta_dia_hasta }}
+                    </div>
+                    <div class="col-4">
+                      <label for="{{ form_busqueda.fecha_alta_mes_hasta.id_for_label }}" class="visually-hidden">Mes hasta</label>
+                      {{ form_busqueda.fecha_alta_mes_hasta }}
+                    </div>
+                    <div class="col-4">
+                      <label for="{{ form_busqueda.fecha_alta_anio_hasta.id_for_label }}" class="visually-hidden">Año hasta</label>
+                      {{ form_busqueda.fecha_alta_anio_hasta }}
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+            </div>
+
+            <fieldset class="mb-2">
+              <legend class="form-label small mb-1 fw-bold">Filtro Estado</legend>
+              <div class="d-flex flex-wrap gap-3">
+                {% for radio in form_busqueda.filtro_archivados %}
+                  <div class="form-check">
+                    {{ radio.tag }}
+                    <label class="form-check-label small" for="{{ radio.id_for_label }}">
+                      {{ radio.choice_label }}
+                    </label>
+                  </div>
+                {% endfor %}
+              </div>
+            </fieldset>
+
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label for="{{ form_busqueda.organismo_origen.id_for_label }}" class="form-label small mb-1 fw-bold">Nivel de acceso</label>
+                {{ form_busqueda.organismo_origen }}
+              </div>
+              <div class="col-md-4">
+                <label for="{{ form_busqueda.ordenar_por.id_for_label }}" class="form-label small mb-1 fw-bold">Ordenar por</label>
+                {{ form_busqueda.ordenar_por }}
+              </div>
+              <div class="col-md-4">
+                <label for="{{ form_busqueda.orden.id_for_label }}" class="form-label small mb-1 fw-bold">Dirección</label>
+                {{ form_busqueda.orden }}
+              </div>
             </div>
           </div>
         </details>
@@ -82,13 +153,22 @@
         {% comment %}R8: contenedor invisible con el JSON de dependencias inyectado desde la view{% endcomment %}
         <div id="dependencias-data"
              class="d-none"
-             data-dependencias="{{ dependencias_json }}">
+             data-dependencias="{{ dependencias_json }}"
+             data-secretarias-url="{% url 'siped:fragmento_secretarias' %}"
+             data-login-url="{% url 'siped:login' %}">
         </div>
 
-        <div class="d-grid mb-3">
-          <button type="submit" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-search me-1" aria-hidden="true"></i> Ejecutar búsqueda y generar reporte
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="submit" class="btn btn-outline-primary btn-sm flex-grow-1">
+            <i class="bi bi-search me-1" aria-hidden="true"></i> Buscar y generar reporte
           </button>
+          <a id="btn-listado-publico"
+             class="btn btn-outline-secondary btn-sm"
+             href="{% url 'siped:listado_publico' %}"
+             target="_blank"
+             rel="noopener noreferrer">
+            <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i> Listado PDF
+          </a>
         </div>
       </form>
     </search>

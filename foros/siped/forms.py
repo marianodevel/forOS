@@ -204,20 +204,22 @@ class BusquedaAvanzadaForm(forms.Form):
         ),
     )
 
-    id_dependencia = forms.ChoiceField(
+    # Dependencia y secretaría se pueblan dinámicamente desde el catálogo
+    # embebido y la intranet, por eso aceptan cualquier id válido.
+    id_dependencia = forms.CharField(
         label="Dependencia",
-        choices=[("", "Todas las dependencias")],
         required=False,
         widget=forms.Select(
+            choices=[("", "Todas las dependencias")],
             attrs={"class": "form-select form-select-sm", "id": "id_dependencia"},
         ),
     )
 
-    id_secretaria = forms.ChoiceField(
+    id_secretaria = forms.CharField(
         label="Secretaría",
-        choices=[("", "Todas las secretarías")],
         required=False,
         widget=forms.Select(
+            choices=[("", "Todas las secretarías")],
             attrs={"class": "form-select form-select-sm", "id": "id_secretaria"},
         ),
     )

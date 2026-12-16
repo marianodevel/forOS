@@ -35,6 +35,7 @@ from . import constants
 from . import gestor_almacenamiento
 from . import gestor_tareas
 from . import parsers
+from . import scraper_tasks
 from . import session_manager
 from .catalogos.dependencias import DEPENDENCIAS_POR_LOCALIDAD
 from .cripto import cifrar_cookies
@@ -702,6 +703,61 @@ def iniciar_busqueda_avanzada(request):
     response = render(request, "siped/_fragmento_mensajes.html")
     response["HX-Trigger"] = f"actualizar_estado_{nombre_fase}"
     return response
+
+
+@siped_login_required
+def listado_publico(request):
+    """Descarga el listado PDF de la intranet con los filtros del formulario."""
+    form = BusquedaAvanzadaForm(request.GET)
+    if not form.is_valid():
+        return HttpResponse(
+            "Parámetros de búsqueda inválidos.",
+            status=400,
+            content_type="text/plain; charset=utf-8",
+        )
+
+    filtros = form.obtener_filtros()
+    params = scraper_tasks.construir_payload_busqueda_publica(filtros)
+    sesion = session_manager.crear_sesion_con_cookies(
+        request.session.get("siped_cookies"),
+    )
+
+    try:
+        respuesta = sesion.get(
+            constants.LISTADO_PUBLICO_URL,
+            params=params,
+            timeout=60,
+        )
+        respuesta.raise_for_status()
+        session_manager.verificar_respuesta_autenticada(respuesta)
+    except SesionSIPEDExpirada:
+        _limpiar_sesion_siped(request)
+        messages.warning(request, SesionSIPEDExpirada.MENSAJE_POR_DEFECTO)
+        return redirect(_login_destino(request))
+    except requests.RequestException as exc:
+        logger.warning("Error al solicitar el listado público: %s", exc)
+        return HttpResponse(
+            "No se pudo generar el listado PDF. Intentá nuevamente.",
+            status=502,
+            content_type="text/plain; charset=utf-8",
+        )
+
+    contenido = respuesta.content or b""
+    inicio_pdf = contenido.find(b"%PDF")
+    if inicio_pdf < 0 or inicio_pdf > 1024:
+        logger.warning("La intranet no devolvió un PDF para el listado público.")
+        return HttpResponse(
+            "La intranet no devolvió un PDF válido.",
+            status=502,
+            content_type="text/plain; charset=utf-8",
+        )
+
+    respuesta_pdf = HttpResponse(
+        contenido[inicio_pdf:],
+        content_type="application/pdf",
+    )
+    respuesta_pdf["Content-Disposition"] = 'inline; filename="listado.pdf"'
+    return respuesta_pdf
 
 
 @require_POST

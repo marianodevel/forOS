@@ -34,6 +34,11 @@ urlpatterns = [
         views.iniciar_descarga_publico,
         name="iniciar_descarga_publico",
     ),
+    path(
+        "listado_publico/",
+        views.listado_publico,
+        name="listado_publico",
+    ),
     # Novedades del polling automático
     path(
         "novedades/marcar_vistas/",

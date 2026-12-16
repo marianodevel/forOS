@@ -68,6 +68,21 @@
     }, 5000);
   }
 
+  function refrescarComboboxesExistentes(selectId, forzar) {
+    document
+      .querySelectorAll("[data-buscador-expediente], [data-buscador-select]")
+      .forEach((wrapper) => {
+        const id =
+          wrapper.dataset.buscadorExpediente || wrapper.dataset.buscadorSelect;
+        if (selectId && id !== selectId) {
+          return;
+        }
+        if (typeof wrapper._comboboxRefrescar === "function") {
+          wrapper._comboboxRefrescar(forzar);
+        }
+      });
+  }
+
   function inicializarCascadaDependencias() {
     const depDataEl = document.getElementById("dependencias-data");
     const locSel = document.getElementById("id_localidad");
@@ -84,6 +99,36 @@
       dependencias = {};
     }
 
+    const secretariasUrl = depDataEl.dataset.secretariasUrl || "";
+    const loginUrl = depDataEl.dataset.loginUrl || "";
+    const secretariaSel = document.getElementById("id_secretaria");
+    let controladorSecretarias = null;
+    let solicitudSecretarias = 0;
+
+    function opcionesSecretariaBase(texto) {
+      const vacia = document.createElement("option");
+      vacia.value = "";
+      vacia.textContent = texto || "Todas las secretarías";
+      return [vacia];
+    }
+
+    function reemplazarSecretarias(opciones) {
+      if (!secretariaSel) return;
+      secretariaSel.value = "";
+      secretariaSel.replaceChildren(...opciones);
+      refrescarComboboxesExistentes("id_secretaria", true);
+    }
+
+    function limpiarSecretarias(texto) {
+      if (!secretariaSel) return;
+      if (controladorSecretarias) {
+        controladorSecretarias.abort();
+        controladorSecretarias = null;
+      }
+      solicitudSecretarias += 1;
+      reemplazarSecretarias(opcionesSecretariaBase(texto));
+    }
+
     function populateDeps(locId) {
       const opciones = [];
       const opcionDefault = document.createElement("option");
@@ -98,11 +143,85 @@
         opt.textContent = nombre;
         opciones.push(opt);
       });
+      depSel.value = "";
       depSel.replaceChildren(...opciones);
+      refrescarComboboxesExistentes("id_dependencia", true);
+      limpiarSecretarias();
+    }
+
+    async function cargarSecretarias(depId) {
+      if (!secretariaSel || !secretariasUrl) {
+        return;
+      }
+      if (!depId) {
+        limpiarSecretarias();
+        return;
+      }
+
+      if (controladorSecretarias) {
+        controladorSecretarias.abort();
+      }
+      controladorSecretarias = new AbortController();
+      const solicitudActual = ++solicitudSecretarias;
+      reemplazarSecretarias(opcionesSecretariaBase());
+
+      try {
+        const respuesta = await fetch(
+          `${secretariasUrl}?id_dependencia=${encodeURIComponent(depId)}`,
+          {
+            headers: {
+              Accept: "application/json",
+              "X-Requested-With": "XMLHttpRequest",
+            },
+            signal: controladorSecretarias.signal,
+          }
+        );
+
+        if (solicitudActual !== solicitudSecretarias) {
+          return;
+        }
+
+        if (respuesta.status === 401) {
+          if (loginUrl) {
+            window.location.href = loginUrl;
+          }
+          return;
+        }
+
+        if (!respuesta.ok) {
+          throw new Error(`HTTP ${respuesta.status}`);
+        }
+
+        const data = await respuesta.json();
+        if (solicitudActual !== solicitudSecretarias) {
+          return;
+        }
+
+        const opciones = opcionesSecretariaBase();
+        (data.opciones || []).forEach((item) => {
+          if (!item || !item.value) return;
+          const opt = document.createElement("option");
+          opt.value = String(item.value);
+          opt.textContent = item.label || String(item.value);
+          opciones.push(opt);
+        });
+        reemplazarSecretarias(opciones);
+      } catch (error) {
+        if (error && error.name === "AbortError") {
+          return;
+        }
+        if (solicitudActual === solicitudSecretarias) {
+          limpiarSecretarias("No se pudieron cargar las secretarías");
+        }
+      }
     }
 
     locSel.addEventListener("change", () => {
       populateDeps(locSel.value);
+    });
+
+    depSel.addEventListener("change", () => {
+      cargarSecretarias(depSel.value);
     });
 
     if (locSel.value) {
@@ -235,425 +354,559 @@
   function inicializarBuscadorExpedienteIndividual() {
     const MAX_RESULTADOS = 50;
 
-    document.querySelectorAll("[data-buscador-expediente]").forEach((wrapper) => {
-      if (wrapper.dataset.buscadorListo === "1") {
-        return;
-      }
-
-      const selectId = wrapper.dataset.buscadorExpediente;
-      const select = selectId ? document.getElementById(selectId) : null;
-      const comboboxUi = wrapper.querySelector("[data-combobox-ui]");
-      const fallback = wrapper.querySelector("[data-combobox-fallback]");
-      const fallbackSubmit = wrapper.querySelector("[data-combobox-fallback-submit]");
-      const input = wrapper.querySelector('input[role="combobox"]');
-      const lista = wrapper.querySelector('ul[role="listbox"]');
-      const btnLimpiar = wrapper.querySelector("[data-combobox-limpiar], #limpiar-expediente-pdf");
-      const estado = wrapper.querySelector("[data-combobox-estado], #estado-busqueda-pdf");
-      const errorEl = wrapper.querySelector("[data-combobox-error], #error-expediente-pdf");
-      const form = wrapper.closest("form");
-
-      if (!select || !comboboxUi || !fallback || !input || !lista) {
-        return;
-      }
-
-      wrapper.dataset.buscadorListo = "1";
-
-      const opciones = Array.from(select.options)
-        .filter((opt) => opt.value !== "")
-        .map((opt) => {
-          const numero = opt.dataset.numero || opt.value;
-          const caratula = opt.dataset.caratula || opt.textContent.trim();
-          const dependencia = opt.dataset.dependencia || "";
-          const fecha = opt.dataset.fecha || "";
-          const etiqueta = opt.textContent.trim();
-          return {
-            value: opt.value,
-            numero,
-            caratula,
-            dependencia,
-            fecha,
-            etiqueta,
-            textoBusqueda: normalizarTextoBusqueda(
-              `${numero} ${caratula} ${dependencia} ${etiqueta}`
-            ),
-          };
-        });
-
-      // Mejora progresiva: ocultar el <select> nativo sin deshabilitarlo
-      // para conservar el envío del campo en HTMX y la descarga automática.
-      select.required = false;
-      fallback.hidden = true;
-      if (fallbackSubmit) {
-        fallbackSubmit.disabled = true;
-      }
-      comboboxUi.hidden = false;
-
-      let resultadosVisibles = [];
-      let indiceActivo = -1;
-      let listaAbierta = false;
-
-      function actualizarEstado(texto) {
-        if (estado) {
-          estado.textContent = texto;
-        }
-      }
-
-      function mostrarError(mensaje) {
-        if (errorEl) {
-          errorEl.textContent = mensaje;
-          errorEl.hidden = false;
-        }
-        input.setAttribute("aria-invalid", "true");
-      }
-
-      function limpiarError() {
-        if (errorEl) {
-          errorEl.textContent = "";
-          errorEl.hidden = true;
-        }
-        input.removeAttribute("aria-invalid");
-      }
-
-      function estadoInicial() {
-        if (opciones.length === 0) {
-          return "No hay expedientes privados sincronizados.";
-        }
-        return `${opciones.length} ${
-          opciones.length === 1
-            ? "expediente privado disponible"
-            : "expedientes privados disponibles"
-        }`;
-      }
-
-      function cerrarLista() {
-        listaAbierta = false;
-        indiceActivo = -1;
-        lista.hidden = true;
-        input.setAttribute("aria-expanded", "false");
-        input.removeAttribute("aria-activedescendant");
-      }
-
-      function actualizarOpcionActiva() {
-        const nodos = lista.querySelectorAll('[role="option"]');
-        nodos.forEach((nodo, idx) => {
-          const activo = idx === indiceActivo;
-          nodo.classList.toggle("active", activo);
-          nodo.setAttribute(
-            "aria-selected",
-            activo || nodo.dataset.value === select.value ? "true" : "false"
-          );
-          if (activo) {
-            input.setAttribute("aria-activedescendant", nodo.id);
-            nodo.scrollIntoView({ block: "nearest" });
-          }
-        });
-        if (indiceActivo < 0) {
-          input.removeAttribute("aria-activedescendant");
-        }
-      }
-
-      function filtrarOpciones(consulta) {
-        const tokens = normalizarTextoBusqueda(consulta)
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean);
-        if (tokens.length === 0) {
-          return opciones;
-        }
-        return opciones.filter((item) =>
-          tokens.every((token) => item.textoBusqueda.includes(token))
-        );
-      }
-
-      function abrirLista(consulta, activarPrimero) {
-        if (input.disabled) {
+    document
+      .querySelectorAll("[data-buscador-expediente], [data-buscador-select]")
+      .forEach((wrapper) => {
+        if (wrapper.dataset.buscadorListo === "1") {
           return;
         }
-        const consultaLimpia = (consulta || "").trim();
-        const coincidencias = filtrarOpciones(consultaLimpia);
-        resultadosVisibles = coincidencias.slice(0, MAX_RESULTADOS);
-        lista.replaceChildren();
 
-        if (resultadosVisibles.length === 0) {
-          const vacio = document.createElement("li");
-          vacio.className = "list-group-item small text-body-secondary";
-          vacio.setAttribute("role", "presentation");
-          vacio.textContent = consultaLimpia
-            ? `Sin coincidencias para «${consultaLimpia}».`
-            : "No hay expedientes privados disponibles.";
-          lista.appendChild(vacio);
-          indiceActivo = -1;
-          actualizarEstado("Sin coincidencias");
-        } else {
-          resultadosVisibles.forEach((item, idx) => {
-            const li = document.createElement("li");
-            li.id = `${selectId}-opcion-${idx}`;
-            li.className =
-              "list-group-item list-group-item-action siped-combobox-opcion";
-            li.setAttribute("role", "option");
-            li.dataset.value = item.value;
-            li.dataset.index = String(idx);
-            li.setAttribute(
-              "aria-selected",
-              item.value === select.value ? "true" : "false"
-            );
+        const esExpediente = wrapper.hasAttribute("data-buscador-expediente");
+        const selectId =
+          wrapper.dataset.buscadorExpediente || wrapper.dataset.buscadorSelect;
+        const select = selectId ? document.getElementById(selectId) : null;
+        const comboboxUi = wrapper.querySelector("[data-combobox-ui]");
+        const fallback = wrapper.querySelector("[data-combobox-fallback]");
+        const fallbackSubmit = wrapper.querySelector(
+          "[data-combobox-fallback-submit]"
+        );
+        const input = wrapper.querySelector('input[role="combobox"]');
+        const lista = wrapper.querySelector('ul[role="listbox"]');
+        const btnLimpiar = wrapper.querySelector("[data-combobox-limpiar]");
+        const estado = wrapper.querySelector("[data-combobox-estado]");
+        const errorEl = wrapper.querySelector("[data-combobox-error]");
+        const form = wrapper.closest("form");
 
-            const cabecera = document.createElement("div");
-            cabecera.className =
-              "d-flex justify-content-between align-items-baseline gap-2";
+        if (!select || !comboboxUi || !fallback || !input || !lista) {
+          return;
+        }
 
-            const nroEl = document.createElement("span");
-            nroEl.className = "fw-semibold text-break";
-            nroEl.textContent = item.numero;
-            cabecera.appendChild(nroEl);
+        wrapper.dataset.buscadorListo = "1";
 
-            if (item.fecha) {
-              const fechaEl = document.createElement("span");
-              fechaEl.className = "siped-combobox-fecha text-nowrap";
-              fechaEl.textContent = item.fecha;
-              cabecera.appendChild(fechaEl);
-            }
+        const config = {
+          esExpediente,
+          singular:
+            wrapper.dataset.comboboxSingular ||
+            (esExpediente ? "expediente privado" : "opción"),
+          plural:
+            wrapper.dataset.comboboxPlural ||
+            (esExpediente ? "expedientes privados" : "opciones"),
+          errorVacio:
+            wrapper.dataset.comboboxErrorVacio ||
+            (esExpediente
+              ? "Elegí un expediente privado de la lista."
+              : "Elegí una opción de la lista."),
+          requerido: wrapper.dataset.comboboxRequerido !== "false",
+          sinDatos: esExpediente
+            ? "No hay expedientes privados sincronizados."
+            : "",
+        };
+        if (!config.sinDatos) {
+          config.sinDatos = `No hay ${config.plural} disponibles.`;
+        }
 
-            const caratulaEl = document.createElement("div");
-            caratulaEl.className = "small siped-combobox-caratula";
-            caratulaEl.textContent = item.caratula;
+        let opciones = [];
+        let opcionesHtmlPrevio = select.innerHTML;
+        let resultadosVisibles = [];
+        let indiceActivo = -1;
+        let listaAbierta = false;
 
-            li.appendChild(cabecera);
-            li.appendChild(caratulaEl);
+        function cargarOpciones() {
+          opciones = Array.from(select.options)
+            .filter((opt) => opt.value !== "")
+            .map((opt) => {
+              const etiqueta = opt.textContent.trim();
+              if (esExpediente) {
+                const numero = opt.dataset.numero || opt.value;
+                const caratula = opt.dataset.caratula || etiqueta;
+                const dependencia = opt.dataset.dependencia || "";
+                const fecha = opt.dataset.fecha || "";
+                return {
+                  value: opt.value,
+                  numero,
+                  caratula,
+                  dependencia,
+                  fecha,
+                  etiqueta,
+                  textoBusqueda: normalizarTextoBusqueda(
+                    `${numero} ${caratula} ${dependencia} ${fecha} ${etiqueta}`
+                  ),
+                };
+              }
+              return {
+                value: opt.value,
+                numero: etiqueta,
+                caratula: "",
+                dependencia: "",
+                fecha: "",
+                etiqueta,
+                textoBusqueda: normalizarTextoBusqueda(
+                  `${etiqueta} ${opt.value}`
+                ),
+              };
+            });
+          opcionesHtmlPrevio = select.innerHTML;
+        }
 
-            if (item.dependencia) {
-              const depEl = document.createElement("div");
-              depEl.className = "siped-combobox-meta";
-              depEl.textContent = item.dependencia;
-              li.appendChild(depEl);
-            }
+        cargarOpciones();
 
-            lista.appendChild(li);
-          });
+        // Mejora progresiva: ocultar el <select> nativo sin deshabilitarlo
+        // para conservar el envío del campo en HTMX y la descarga automática.
+        select.required = false;
+        fallback.hidden = true;
+        if (fallbackSubmit) {
+          fallbackSubmit.disabled = true;
+        }
+        comboboxUi.hidden = false;
 
-          indiceActivo = activarPrimero ? 0 : -1;
-
-          if (consultaLimpia) {
-            if (coincidencias.length > MAX_RESULTADOS) {
-              actualizarEstado(
-                `Mostrando ${MAX_RESULTADOS} de ${coincidencias.length} coincidencias — escribí más texto para refinar`
-              );
-            } else {
-              actualizarEstado(
-                `${coincidencias.length} ${
-                  coincidencias.length === 1 ? "coincidencia" : "coincidencias"
-                } de ${opciones.length}`
-              );
-            }
-          } else if (coincidencias.length > MAX_RESULTADOS) {
-            actualizarEstado(
-              `Mostrando los ${MAX_RESULTADOS} más recientes de ${opciones.length} expedientes — escribí para buscar`
-            );
-          } else {
-            actualizarEstado(estadoInicial());
+        function actualizarEstado(texto) {
+          if (estado) {
+            estado.textContent = texto;
           }
         }
 
-        listaAbierta = true;
-        lista.hidden = false;
-        input.setAttribute("aria-expanded", "true");
-        actualizarOpcionActiva();
-      }
-
-      function seleccionarOpcion(item) {
-        select.value = item.value;
-        input.value = item.etiqueta;
-        if (btnLimpiar) {
-          btnLimpiar.hidden = false;
+        function mostrarError(mensaje) {
+          if (errorEl) {
+            errorEl.textContent = mensaje;
+            errorEl.hidden = false;
+          }
+          input.setAttribute("aria-invalid", "true");
         }
-        limpiarError();
-        cerrarLista();
-        actualizarEstado(`Seleccionado: ${item.numero}`);
-      }
 
-      function limpiarSeleccion(enfocar) {
-        select.value = "";
-        input.value = "";
-        if (btnLimpiar) {
-          btnLimpiar.hidden = true;
+        function limpiarError() {
+          if (errorEl) {
+            errorEl.textContent = "";
+            errorEl.hidden = true;
+          }
+          input.removeAttribute("aria-invalid");
         }
-        limpiarError();
-        actualizarEstado(estadoInicial());
-        cerrarLista();
-        if (enfocar) {
-          input.focus();
-        }
-      }
 
-      function validarSeleccion() {
-        if (select.value) {
-          limpiarError();
-          return true;
+        function estadoInicial() {
+          if (opciones.length === 0) {
+            return config.sinDatos;
+          }
+          if (esExpediente) {
+            return `${opciones.length} ${
+              opciones.length === 1
+                ? "expediente privado disponible"
+                : "expedientes privados disponibles"
+            }`;
+          }
+          return `${opciones.length} ${
+            opciones.length === 1
+              ? `${config.singular} disponible`
+              : `${config.plural} disponibles`
+          }`;
         }
-        mostrarError("Elegí un expediente privado de la lista.");
-        input.focus();
-        return false;
-      }
 
-      // Restaurar selección inicial si el navegador preservó el <select>.
-      if (select.value) {
-        const inicial = opciones.find((item) => item.value === select.value);
-        if (inicial) {
-          input.value = inicial.etiqueta;
+        function cerrarLista() {
+          listaAbierta = false;
+          indiceActivo = -1;
+          lista.hidden = true;
+          input.setAttribute("aria-expanded", "false");
+          input.removeAttribute("aria-activedescendant");
+        }
+
+        function actualizarOpcionActiva() {
+          const nodos = lista.querySelectorAll('[role="option"]');
+          nodos.forEach((nodo, idx) => {
+            const activo = idx === indiceActivo;
+            nodo.classList.toggle("active", activo);
+            nodo.setAttribute(
+              "aria-selected",
+              activo || nodo.dataset.value === select.value ? "true" : "false"
+            );
+            if (activo) {
+              input.setAttribute("aria-activedescendant", nodo.id);
+              nodo.scrollIntoView({ block: "nearest" });
+            }
+          });
+          if (indiceActivo < 0) {
+            input.removeAttribute("aria-activedescendant");
+          }
+        }
+
+        function filtrarOpciones(consulta) {
+          const tokens = normalizarTextoBusqueda(consulta)
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean);
+          if (tokens.length === 0) {
+            return opciones;
+          }
+          return opciones.filter((item) =>
+            tokens.every((token) => item.textoBusqueda.includes(token))
+          );
+        }
+
+        function abrirLista(consulta, activarPrimero) {
+          if (input.disabled) {
+            return;
+          }
+          const consultaLimpia = (consulta || "").trim();
+          const coincidencias = filtrarOpciones(consultaLimpia);
+          resultadosVisibles = coincidencias.slice(0, MAX_RESULTADOS);
+          lista.replaceChildren();
+
+          if (resultadosVisibles.length === 0) {
+            const vacio = document.createElement("li");
+            vacio.className = "list-group-item small text-body-secondary";
+            vacio.setAttribute("role", "presentation");
+            vacio.textContent = consultaLimpia
+              ? `Sin coincidencias para «${consultaLimpia}».`
+              : config.sinDatos;
+            lista.appendChild(vacio);
+            indiceActivo = -1;
+            actualizarEstado("Sin coincidencias");
+          } else {
+            resultadosVisibles.forEach((item, idx) => {
+              const li = document.createElement("li");
+              li.id = `${selectId}-opcion-${idx}`;
+              li.className =
+                "list-group-item list-group-item-action siped-combobox-opcion";
+              li.setAttribute("role", "option");
+              li.dataset.value = item.value;
+              li.dataset.index = String(idx);
+              li.setAttribute(
+                "aria-selected",
+                item.value === select.value ? "true" : "false"
+              );
+
+              if (esExpediente) {
+                const cabecera = document.createElement("div");
+                cabecera.className =
+                  "d-flex justify-content-between align-items-baseline gap-2";
+
+                const nroEl = document.createElement("span");
+                nroEl.className = "fw-semibold text-break";
+                nroEl.textContent = item.numero;
+                cabecera.appendChild(nroEl);
+
+                if (item.fecha) {
+                  const fechaEl = document.createElement("span");
+                  fechaEl.className = "siped-combobox-fecha text-nowrap";
+                  fechaEl.textContent = item.fecha;
+                  cabecera.appendChild(fechaEl);
+                }
+
+                const caratulaEl = document.createElement("div");
+                caratulaEl.className = "small siped-combobox-caratula";
+                caratulaEl.textContent = item.caratula;
+
+                li.appendChild(cabecera);
+                li.appendChild(caratulaEl);
+
+                if (item.dependencia) {
+                  const depEl = document.createElement("div");
+                  depEl.className = "siped-combobox-meta";
+                  depEl.textContent = item.dependencia;
+                  li.appendChild(depEl);
+                }
+              } else {
+                const etiquetaEl = document.createElement("span");
+                etiquetaEl.className = "text-break";
+                etiquetaEl.textContent = item.etiqueta;
+                li.appendChild(etiquetaEl);
+              }
+
+              lista.appendChild(li);
+            });
+
+            indiceActivo = activarPrimero ? 0 : -1;
+
+            if (consultaLimpia) {
+              if (coincidencias.length > MAX_RESULTADOS) {
+                actualizarEstado(
+                  `Mostrando ${MAX_RESULTADOS} de ${coincidencias.length} coincidencias — escribí más texto para refinar`
+                );
+              } else {
+                actualizarEstado(
+                  `${coincidencias.length} ${
+                    coincidencias.length === 1 ? "coincidencia" : "coincidencias"
+                  } de ${opciones.length}`
+                );
+              }
+            } else if (coincidencias.length > MAX_RESULTADOS) {
+              if (esExpediente) {
+                actualizarEstado(
+                  `Mostrando los ${MAX_RESULTADOS} más recientes de ${opciones.length} expedientes — escribí para buscar`
+                );
+              } else {
+                actualizarEstado(
+                  `Mostrando ${MAX_RESULTADOS} de ${opciones.length} ${config.plural} — escribí para buscar`
+                );
+              }
+            } else {
+              actualizarEstado(estadoInicial());
+            }
+          }
+
+          listaAbierta = true;
+          lista.hidden = false;
+          input.setAttribute("aria-expanded", "true");
+          actualizarOpcionActiva();
+        }
+
+        function actualizarSelect(valor) {
+          const anterior = select.value;
+          select.value = valor;
+          if (anterior !== valor) {
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        }
+
+        function textoSeleccion(item) {
+          return esExpediente
+            ? `Seleccionado: ${item.numero}`
+            : `Seleccionado: ${item.etiqueta}`;
+        }
+
+        function seleccionarOpcion(item) {
+          actualizarSelect(item.value);
+          input.value = item.etiqueta;
           if (btnLimpiar) {
             btnLimpiar.hidden = false;
           }
-          actualizarEstado(`Seleccionado: ${inicial.numero}`);
-        } else {
+          limpiarError();
+          cerrarLista();
+          actualizarEstado(textoSeleccion(item));
+        }
+
+        function limpiarSeleccion(enfocar) {
+          actualizarSelect("");
+          input.value = "";
+          if (btnLimpiar) {
+            btnLimpiar.hidden = true;
+          }
+          limpiarError();
+          actualizarEstado(estadoInicial());
+          cerrarLista();
+          if (enfocar) {
+            input.focus();
+          }
+        }
+
+        function validarSeleccion() {
+          if (select.value) {
+            limpiarError();
+            return true;
+          }
+          if (!config.requerido && !input.value.trim()) {
+            limpiarError();
+            return true;
+          }
+          mostrarError(config.errorVacio);
+          input.focus();
+          return false;
+        }
+
+        function mostrarSeleccionActual() {
+          if (select.value) {
+            const actual = opciones.find((item) => item.value === select.value);
+            if (actual) {
+              input.value = actual.etiqueta;
+              if (btnLimpiar) {
+                btnLimpiar.hidden = false;
+              }
+              actualizarEstado(textoSeleccion(actual));
+              return;
+            }
+          }
+          input.value = "";
+          if (btnLimpiar) {
+            btnLimpiar.hidden = true;
+          }
           actualizarEstado(estadoInicial());
         }
-      } else {
-        actualizarEstado(estadoInicial());
-      }
 
-      input.addEventListener("focus", () => {
-        if (!listaAbierta) {
-          abrirLista(select.value ? "" : input.value, false);
-        }
-      });
+        mostrarSeleccionActual();
 
-      input.addEventListener("click", () => {
-        if (!listaAbierta) {
-          abrirLista(select.value ? "" : input.value, false);
-        }
-      });
+        wrapper._comboboxRefrescar = (forzar) => {
+          const htmlActual = select.innerHTML;
+          if (!forzar && htmlActual === opcionesHtmlPrevio) {
+            return;
+          }
+          cargarOpciones();
+          if (
+            select.value &&
+            !opciones.some((item) => item.value === select.value)
+          ) {
+            select.value = "";
+          }
+          cerrarLista();
+          limpiarError();
+          mostrarSeleccionActual();
+        };
 
-      input.addEventListener("input", () => {
-        limpiarError();
-        if (select.value) {
-          select.value = "";
-        }
-        if (btnLimpiar) {
-          btnLimpiar.hidden = !input.value.trim();
-        }
-        abrirLista(input.value, Boolean(input.value.trim()));
-      });
-
-      input.addEventListener("keydown", (event) => {
-        if (event.key === "ArrowDown") {
-          event.preventDefault();
+        input.addEventListener("focus", () => {
           if (!listaAbierta) {
             abrirLista(select.value ? "" : input.value, false);
           }
-          if (resultadosVisibles.length > 0) {
-            indiceActivo =
-              indiceActivo < resultadosVisibles.length - 1
-                ? indiceActivo + 1
-                : 0;
-            actualizarOpcionActiva();
-          }
-          return;
-        }
-
-        if (event.key === "ArrowUp") {
-          event.preventDefault();
-          if (!listaAbierta) {
-            abrirLista(select.value ? "" : input.value, false);
-          }
-          if (resultadosVisibles.length > 0) {
-            indiceActivo =
-              indiceActivo > 0
-                ? indiceActivo - 1
-                : resultadosVisibles.length - 1;
-            actualizarOpcionActiva();
-          }
-          return;
-        }
-
-        if (event.key === "Enter") {
-          // Evitar confirmación prematura durante composición IME (incluido Safari).
-          if (event.isComposing || event.keyCode === 229) {
-            event.preventDefault();
-            return;
-          }
-          if (listaAbierta && indiceActivo >= 0 && resultadosVisibles[indiceActivo]) {
-            event.preventDefault();
-            seleccionarOpcion(resultadosVisibles[indiceActivo]);
-            return;
-          }
-          if (listaAbierta && resultadosVisibles.length === 1) {
-            event.preventDefault();
-            seleccionarOpcion(resultadosVisibles[0]);
-            return;
-          }
-          if (!select.value) {
-            event.preventDefault();
-            mostrarError("Elegí un expediente privado de la lista.");
-          }
-          return;
-        }
-
-        if (event.key === "Escape") {
-          if (listaAbierta) {
-            event.preventDefault();
-            cerrarLista();
-          } else if (input.value) {
-            event.preventDefault();
-            limpiarSeleccion(false);
-          }
-        }
-      });
-
-      lista.addEventListener("mousedown", (event) => {
-        if (event.target.closest('[role="option"]')) {
-          event.preventDefault();
-        }
-      });
-
-      lista.addEventListener("click", (event) => {
-        const opcionEl = event.target.closest('[role="option"]');
-        if (!opcionEl) {
-          return;
-        }
-        const idx = Number(opcionEl.dataset.index);
-        if (!Number.isNaN(idx) && resultadosVisibles[idx]) {
-          seleccionarOpcion(resultadosVisibles[idx]);
-          input.focus();
-        }
-      });
-
-      if (btnLimpiar) {
-        btnLimpiar.addEventListener("click", () => {
-          limpiarSeleccion(true);
-          abrirLista("", false);
         });
-      }
 
-      wrapper.addEventListener("focusout", (event) => {
-        if (!wrapper.contains(event.relatedTarget)) {
-          cerrarLista();
+        input.addEventListener("click", () => {
+          if (!listaAbierta) {
+            abrirLista(select.value ? "" : input.value, false);
+          }
+        });
+
+        input.addEventListener("input", () => {
+          limpiarError();
+          if (select.value) {
+            actualizarSelect("");
+          }
+          if (btnLimpiar) {
+            btnLimpiar.hidden = !input.value.trim();
+          }
+          abrirLista(input.value, Boolean(input.value.trim()));
+        });
+
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            if (!listaAbierta) {
+              abrirLista(select.value ? "" : input.value, false);
+            }
+            if (resultadosVisibles.length > 0) {
+              indiceActivo =
+                indiceActivo < resultadosVisibles.length - 1
+                  ? indiceActivo + 1
+                  : 0;
+              actualizarOpcionActiva();
+            }
+            return;
+          }
+
+          if (event.key === "ArrowUp") {
+            event.preventDefault();
+            if (!listaAbierta) {
+              abrirLista(select.value ? "" : input.value, false);
+            }
+            if (resultadosVisibles.length > 0) {
+              indiceActivo =
+                indiceActivo > 0
+                  ? indiceActivo - 1
+                  : resultadosVisibles.length - 1;
+              actualizarOpcionActiva();
+            }
+            return;
+          }
+
+          if (event.key === "Enter") {
+            // Evitar confirmación prematura durante composición IME (incluido Safari).
+            if (event.isComposing || event.keyCode === 229) {
+              event.preventDefault();
+              return;
+            }
+            if (listaAbierta && indiceActivo >= 0 && resultadosVisibles[indiceActivo]) {
+              event.preventDefault();
+              seleccionarOpcion(resultadosVisibles[indiceActivo]);
+              return;
+            }
+            if (listaAbierta && resultadosVisibles.length === 1) {
+              event.preventDefault();
+              seleccionarOpcion(resultadosVisibles[0]);
+              return;
+            }
+            if (!select.value && (config.requerido || input.value.trim())) {
+              event.preventDefault();
+              mostrarError(config.errorVacio);
+            }
+            return;
+          }
+
+          if (event.key === "Escape") {
+            if (listaAbierta) {
+              event.preventDefault();
+              cerrarLista();
+            } else if (input.value) {
+              event.preventDefault();
+              limpiarSeleccion(false);
+            }
+          }
+        });
+
+        lista.addEventListener("mousedown", (event) => {
+          if (event.target.closest('[role="option"]')) {
+            event.preventDefault();
+          }
+        });
+
+        lista.addEventListener("click", (event) => {
+          const opcionEl = event.target.closest('[role="option"]');
+          if (!opcionEl) {
+            return;
+          }
+          const idx = Number(opcionEl.dataset.index);
+          if (!Number.isNaN(idx) && resultadosVisibles[idx]) {
+            seleccionarOpcion(resultadosVisibles[idx]);
+            input.focus();
+          }
+        });
+
+        if (btnLimpiar) {
+          btnLimpiar.addEventListener("click", () => {
+            limpiarSeleccion(true);
+            abrirLista("", false);
+          });
         }
-      });
 
-      document.addEventListener("click", (event) => {
-        if (listaAbierta && !wrapper.contains(event.target)) {
-          cerrarLista();
-        }
-      });
+        wrapper.addEventListener("focusout", (event) => {
+          if (!wrapper.contains(event.relatedTarget)) {
+            cerrarLista();
+          }
+        });
 
-      if (form) {
-        form.addEventListener(
-          "submit",
-          (event) => {
+        document.addEventListener("click", (event) => {
+          if (listaAbierta && !wrapper.contains(event.target)) {
+            cerrarLista();
+          }
+        });
+
+        if (form) {
+          form.addEventListener(
+            "submit",
+            (event) => {
+              if (!validarSeleccion()) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+              }
+            },
+            true
+          );
+
+          form.addEventListener("htmx:beforeRequest", (event) => {
             if (!validarSeleccion()) {
               event.preventDefault();
-              event.stopImmediatePropagation();
             }
-          },
-          true
-        );
+          });
+        }
+      });
+  }
 
-        form.addEventListener("htmx:beforeRequest", (event) => {
-          if (!validarSeleccion()) {
-            event.preventDefault();
-          }
-        });
-      }
+  function inicializarListadoPublico() {
+    const link = document.getElementById("btn-listado-publico");
+    if (!link || link.dataset.listadoListo === "1") {
+      return;
+    }
+    const form = link.closest("form");
+    if (!form) {
+      return;
+    }
+    link.dataset.listadoListo = "1";
+    link.addEventListener("click", () => {
+      const url = new URL(link.href, window.location.origin);
+      const params = new URLSearchParams();
+      new FormData(form).forEach((value, key) => {
+        if (key === "csrfmiddlewaretoken") {
+          return;
+        }
+        if (typeof value === "string") {
+          params.append(key, value);
+        }
+      });
+      url.search = params.toString();
+      link.href = url.toString();
     });
   }
 
@@ -663,6 +916,8 @@
     inicializarCascadaDependencias();
     inicializarCsvIndividual();
     inicializarBuscadorExpedienteIndividual();
+    refrescarComboboxesExistentes();
+    inicializarListadoPublico();
     inicializarRevelarPassword();
     inicializarLoginSubmit();
   }

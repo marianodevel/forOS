@@ -1,0 +1,56 @@
+<div class="siped-combobox-wrapper mb-2"
+     data-buscador-select="{{ campo.id_for_label }}"
+     data-combobox-requerido="false"
+     data-combobox-singular="{{ singular }}"
+     data-combobox-plural="{{ plural }}"
+     data-combobox-error-vacio="Elegí {{ articulo }} {{ singular }} de la lista.">
+  <div class="siped-combobox" data-combobox-ui hidden>
+    <label for="buscar-{{ campo.id_for_label }}" class="form-label small mb-1 fw-bold">{{ etiqueta }}</label>
+    <div class="input-group input-group-sm">
+      <span class="input-group-text" aria-hidden="true">
+        <i class="bi bi-search"></i>
+      </span>
+      <input type="search"
+             id="buscar-{{ campo.id_for_label }}"
+             class="form-control"
+             role="combobox"
+             aria-autocomplete="list"
+             aria-expanded="false"
+             aria-controls="lista-{{ campo.id_for_label }}"
+             aria-describedby="estado-{{ campo.id_for_label }} error-{{ campo.id_for_label }}"
+             placeholder="{{ placeholder }}"
+             autocomplete="off"
+             autocorrect="off"
+             autocapitalize="none"
+             spellcheck="false"
+             enterkeyhint="search" />
+      <button type="button"
+              data-combobox-limpiar
+              class="btn btn-outline-secondary"
+              aria-label="Limpiar búsqueda"
+              hidden>
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+    <ul id="lista-{{ campo.id_for_label }}"
+        class="list-group siped-combobox-lista shadow-sm"
+        role="listbox"
+        aria-label="{{ etiqueta }} coincidentes"
+        hidden></ul>
+    <p id="estado-{{ campo.id_for_label }}"
+       data-combobox-estado
+       class="small text-body-secondary mb-0 mt-1"
+       role="status"
+       aria-live="polite"></p>
+    <p id="error-{{ campo.id_for_label }}"
+       data-combobox-error
+       class="text-danger small mb-0 mt-1"
+       role="alert"
+       hidden></p>
+  </div>
+
+  <div data-combobox-fallback>
+    <label for="{{ campo.id_for_label }}" class="visually-hidden">{{ etiqueta }}</label>
+    {{ campo }}
+  </div>
+</div>

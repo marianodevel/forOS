@@ -375,3 +375,137 @@ class TestSecretarias:
 
         assert respuesta.status_code == 502
         assert "error" in respuesta.json()
+
+
+class TestListadoPublico:
+    def test_listado_publico_envia_filtros_y_devuelve_pdf(self, cliente) -> None:
+        sesion = _sesion_falsa(
+            _respuesta(
+                b"%PDF-1.4 listado",
+                url="https://intranet.jussantacruz.gob.ar/siped/expediente/buscar/submitPDF2.php",
+                content_type="application/pdf",
+            ),
+        )
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(
+                reverse("siped:listado_publico"),
+                {
+                    "abogado": "2",
+                    "id_secretaria": "12",
+                    "id_localidad": "18",
+                    "id_dependencia": "9",
+                    "fecha_alta_dia_desde": "5",
+                    "fecha_alta_mes_desde": "3",
+                    "fecha_alta_anio_desde": "2024",
+                    "filtro_archivados": "solo_archivados",
+                    "organismo_origen": "2",
+                    "ordenar_por": "exp_fecha_alta",
+                    "orden": "DESC",
+                },
+            )
+
+        assert respuesta.status_code == 200
+        assert respuesta["Content-Type"] == "application/pdf"
+        assert "inline" in respuesta["Content-Disposition"]
+        assert respuesta.content == b"%PDF-1.4 listado"
+
+        url = sesion.get.call_args.args[0]
+        params = sesion.get.call_args.kwargs["params"]
+        assert url.endswith("/siped/expediente/buscar/submitPDF2.php")
+        assert params["id_secretaria"] == "12"
+        assert params["id_localidad"] == "18"
+        assert params["id_dependencia"] == "9"
+        assert params["id_abogado"] == "2"
+        assert params["txt_abogado"] == ABOGADOS["2"]
+        assert params["abogado"] == ABOGADOS["2"]
+        assert params["fecha_alta_dia_desde"] == "5"
+        assert params["fecha_alta_mes_desde"] == "3"
+        assert params["fecha_alta_anio_desde"] == "2024"
+        assert params["filtro_archivados"] == "solo_archivados"
+        assert params["organismo_origen"] == "2"
+        assert params["ordenar_por"] == "exp_fecha_alta"
+        assert params["orden"] == "DESC"
+
+    def test_listado_publico_sesion_expirada_redirige_al_login(
+        self,
+        cliente,
+    ) -> None:
+        sesion = _sesion_falsa(_respuesta(LOGIN_HTML))
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(reverse("siped:listado_publico"))
+
+        assert respuesta.status_code == 302
+        assert respuesta.url == reverse("siped:login")
+        assert "siped_cookies" not in cliente.session
+
+    def test_listado_publico_sin_pdf_devuelve_error(
+        self,
+        cliente,
+    ) -> None:
+        sesion = _sesion_falsa(
+            _respuesta("<html><body>Error de la intranet</body></html>"),
+        )
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(reverse("siped:listado_publico"))
+
+        assert respuesta.status_code == 502
+        assert "PDF" in respuesta.content.decode()
+
+    def test_listado_publico_parametros_invalidos(self, cliente) -> None:
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+        ) as crear:
+            respuesta = cliente.get(
+                reverse("siped:listado_publico"),
+                {"abogado": "no-existe"},
+            )
+
+        assert respuesta.status_code == 400
+        crear.assert_not_called()
+
+
+class TestFormularioPublicoUI:
+    def test_sincronizar_renderiza_todos_los_campos_y_buscadores(
+        self,
+        cliente,
+    ) -> None:
+        contenido = cliente.get(reverse("siped:sincronizar")).content.decode()
+
+        for fragmento in [
+            'name="id_secretaria"',
+            'name="juicio"',
+            'name="fecha_alta_dia_desde"',
+            'name="fecha_alta_mes_hasta"',
+            'name="fecha_alta_anio_desde"',
+            'name="fecha_alta_anio_hasta"',
+            'name="ordenar_por"',
+            'name="orden"',
+            'name="dnij"',
+            'name="apellidoj"',
+            'name="nombresj"',
+            'value="solo_archivados"',
+            'value="excluir_archivados"',
+            'value="exp_fecha_alta"',
+            'value="loc_nombre"',
+            'value="exp_anio"',
+            'data-buscador-select="id_localidad"',
+            'data-buscador-select="id_abogado"',
+            'data-secretarias-url="/siped/fragmento/secretarias/"',
+            reverse("siped:listado_publico"),
+            'target="_blank"',
+        ]:
+            assert fragmento in contenido, fragmento
+        assert "onclick=" not in contenido
+        assert "onsubmit=" not in contenido
