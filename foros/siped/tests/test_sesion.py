@@ -119,6 +119,20 @@ class TestVerificarSesion:
         session = _sesion_falsa(_respuesta(LOGIN_HTML))
         assert session_manager.verificar_sesion(session) is False
 
+    def test_false_cuando_la_intranet_devuelve_expiro_http_500(self) -> None:
+        html = (
+            "<script>parent.location = "
+            "'https://intranet.jussantacruz.gob.ar/siped/expiro_la_session.php';"
+            "</script>"
+        )
+        respuesta = _respuesta(html)
+        respuesta.status_code = 500
+        respuesta.raise_for_status.side_effect = requests.HTTPError(
+            response=respuesta,
+        )
+        session = _sesion_falsa(respuesta)
+        assert session_manager.verificar_sesion(session) is False
+
     def test_true_cuando_la_intranet_devuelve_pagina_protegida(self) -> None:
         session = _sesion_falsa(_respuesta(LISTA_HTML))
         assert session_manager.verificar_sesion(session) is True
@@ -178,6 +192,21 @@ class TestScrapersConSesionVencida:
 
     def test_busqueda_avanzada_lanza_sesion_expirada(self) -> None:
         session = _sesion_falsa(_respuesta(LOGIN_HTML))
+        with pytest.raises(SesionSIPEDExpirada):
+            scraper_tasks.raspar_busqueda_parametrizada(session, {})
+
+    def test_busqueda_avanzada_detecta_expiro_http_500(self) -> None:
+        html = (
+            "<script>parent.location = "
+            "'https://intranet.jussantacruz.gob.ar/siped/expiro_la_session.php';"
+            "</script>"
+        )
+        respuesta = _respuesta(html)
+        respuesta.status_code = 500
+        respuesta.raise_for_status.side_effect = requests.HTTPError(
+            response=respuesta,
+        )
+        session = _sesion_falsa(respuesta)
         with pytest.raises(SesionSIPEDExpirada):
             scraper_tasks.raspar_busqueda_parametrizada(session, {})
 

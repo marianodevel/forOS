@@ -99,9 +99,12 @@
       dependencias = {};
     }
 
+    const dependenciasUrl = depDataEl.dataset.dependenciasUrl || "";
     const secretariasUrl = depDataEl.dataset.secretariasUrl || "";
     const loginUrl = depDataEl.dataset.loginUrl || "";
     const secretariaSel = document.getElementById("id_secretaria");
+    let controladorDependencias = null;
+    let solicitudDependencias = 0;
     let controladorSecretarias = null;
     let solicitudSecretarias = 0;
 
@@ -129,24 +132,95 @@
       reemplazarSecretarias(opcionesSecretariaBase(texto));
     }
 
-    function populateDeps(locId) {
+    function aplicarDependencias(opcionesDependencia) {
       const opciones = [];
       const opcionDefault = document.createElement("option");
       opcionDefault.value = "";
       opcionDefault.textContent = "Todas las dependencias";
       opciones.push(opcionDefault);
 
-      const deps = dependencias[String(locId)] || {};
-      Object.entries(deps).forEach(([id, nombre]) => {
+      opcionesDependencia.forEach((item) => {
+        if (!item || !item.value) return;
         const opt = document.createElement("option");
-        opt.value = id;
-        opt.textContent = nombre;
+        opt.value = String(item.value);
+        opt.textContent = item.label || String(item.value);
         opciones.push(opt);
       });
       depSel.value = "";
       depSel.replaceChildren(...opciones);
       refrescarComboboxesExistentes("id_dependencia", true);
       limpiarSecretarias();
+    }
+
+    function dependenciasEstaticas(locId) {
+      const deps = dependencias[String(locId)] || {};
+      return Object.entries(deps).map(([id, nombre]) => ({
+        value: id,
+        label: nombre,
+      }));
+    }
+
+    async function cargarDependencias(locId) {
+      if (controladorDependencias) {
+        controladorDependencias.abort();
+        controladorDependencias = null;
+      }
+      const solicitudActual = ++solicitudDependencias;
+
+      if (!locId) {
+        aplicarDependencias([]);
+        return;
+      }
+
+      const estaticas = dependenciasEstaticas(locId);
+      if (!dependenciasUrl) {
+        aplicarDependencias(estaticas);
+        return;
+      }
+
+      // Mientras responde la intranet se muestran las dependencias del catálogo
+      // local; la respuesta en vivo reemplaza la lista para reflejar cambios.
+      aplicarDependencias(estaticas);
+      controladorDependencias = new AbortController();
+      try {
+        const respuesta = await fetch(
+          `${dependenciasUrl}?id_localidad=${encodeURIComponent(locId)}`,
+          {
+            headers: {
+              Accept: "application/json",
+              "X-Requested-With": "XMLHttpRequest",
+            },
+            signal: controladorDependencias.signal,
+          }
+        );
+
+        if (solicitudActual !== solicitudDependencias) {
+          return;
+        }
+
+        if (respuesta.status === 401) {
+          if (loginUrl) {
+            window.location.href = loginUrl;
+          }
+          return;
+        }
+
+        if (!respuesta.ok) {
+          throw new Error(`HTTP ${respuesta.status}`);
+        }
+
+        const data = await respuesta.json();
+        if (solicitudActual !== solicitudDependencias) {
+          return;
+        }
+
+        aplicarDependencias(data.opciones || []);
+      } catch (error) {
+        if (error && error.name === "AbortError") {
+          return;
+        }
+        // Se conserva el catálogo local como respaldo si la intranet falla.
+      }
     }
 
     async function cargarSecretarias(depId) {
@@ -217,7 +291,7 @@
     }
 
     locSel.addEventListener("change", () => {
-      populateDeps(locSel.value);
+      cargarDependencias(locSel.value);
     });
 
     depSel.addEventListener("change", () => {
@@ -225,7 +299,7 @@
     });
 
     if (locSel.value) {
-      populateDeps(locSel.value);
+      cargarDependencias(locSel.value);
     }
   }
 

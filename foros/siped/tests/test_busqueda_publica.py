@@ -301,7 +301,7 @@ class TestSecretarias:
         crear.assert_called_once_with({"PHPSESSID": "cookie"})
         url = sesion.get.call_args.args[0]
         assert url.endswith("/siped/expediente/buscar/secretaria.php")
-        assert sesion.get.call_args.kwargs["params"] == {"id_dependencia": "9"}
+        assert sesion.get.call_args.kwargs["params"] == {"DEP_id": "9"}
 
     def test_fragmento_secretarias_decodifica_iso_8859_1(self, cliente) -> None:
         html = (
@@ -360,6 +360,35 @@ class TestSecretarias:
         assert respuesta.status_code == HTTPStatus.UNAUTHORIZED
         assert "siped_cookies" not in cliente.session
 
+    def test_fragmento_secretarias_detecta_expiro_http_500(
+        self,
+        cliente,
+    ) -> None:
+        html = (
+            "<script>parent.location = "
+            "'https://intranet.jussantacruz.gob.ar/siped/expiro_la_session.php';"
+            "</script>"
+        )
+        respuesta_intranet = _respuesta(html)
+        respuesta_intranet.status_code = 500
+        respuesta_intranet.raise_for_status.side_effect = requests.HTTPError(
+            response=respuesta_intranet,
+        )
+        sesion = _sesion_falsa(respuesta_intranet)
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(
+                reverse("siped:fragmento_secretarias"),
+                {"id_dependencia": "9"},
+            )
+
+        assert respuesta.status_code == HTTPStatus.UNAUTHORIZED
+        assert respuesta.json()["sesion_expirada"] is True
+        assert "siped_cookies" not in cliente.session
+
     def test_detecta_expiro_la_session_como_sesion_vencida(self) -> None:
         html = (
             "<script>parent.location = "
@@ -379,6 +408,88 @@ class TestSecretarias:
             respuesta = cliente.get(
                 reverse("siped:fragmento_secretarias"),
                 {"id_dependencia": "9"},
+            )
+
+        assert respuesta.status_code == HTTPStatus.BAD_GATEWAY
+        assert "error" in respuesta.json()
+
+
+class TestDependencias:
+    def test_fragmento_dependencias_sin_localidad_devuelve_vacio(
+        self,
+        cliente,
+    ) -> None:
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+        ) as crear:
+            respuesta = cliente.get(reverse("siped:fragmento_dependencias"))
+
+        assert respuesta.status_code == HTTPStatus.OK
+        assert respuesta.json() == {"opciones": []}
+        crear.assert_not_called()
+
+    def test_fragmento_dependencias_consulta_intranet(
+        self,
+        cliente,
+    ) -> None:
+        html = (
+            b'<select name="id_dependencia">'
+            b'<option value=""></option>'
+            b'<option value="18">JUZGADO DE PRIMERA INSTANCIA DE LA FAMILIA</option>'
+            b"</select>"
+        )
+        sesion = _sesion_falsa(_respuesta(html))
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ) as crear:
+            respuesta = cliente.get(
+                reverse("siped:fragmento_dependencias"),
+                {"id_localidad": "18"},
+            )
+
+        assert respuesta.status_code == HTTPStatus.OK
+        assert respuesta.json() == {
+            "opciones": [
+                {
+                    "value": "18",
+                    "label": "JUZGADO DE PRIMERA INSTANCIA DE LA FAMILIA",
+                },
+            ],
+        }
+        crear.assert_called_once_with({"PHPSESSID": "cookie"})
+        url = sesion.get.call_args.args[0]
+        assert url.endswith("/siped/expediente/buscar/dependencia.php")
+        assert sesion.get.call_args.kwargs["params"] == {"DEP_id": "18"}
+
+    def test_fragmento_dependencias_sesion_expirada(self, cliente) -> None:
+        sesion = _sesion_falsa(_respuesta(LOGIN_HTML))
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(
+                reverse("siped:fragmento_dependencias"),
+                {"id_localidad": "18"},
+            )
+
+        assert respuesta.status_code == HTTPStatus.UNAUTHORIZED
+        assert "error" in respuesta.json()
+        assert "siped_cookies" not in cliente.session
+
+    def test_fragmento_dependencias_error_de_red(self, cliente) -> None:
+        sesion = _sesion_falsa()
+        sesion.get.side_effect = requests.ConnectionError("sin red")
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(
+                reverse("siped:fragmento_dependencias"),
+                {"id_localidad": "18"},
             )
 
         assert respuesta.status_code == HTTPStatus.BAD_GATEWAY
@@ -454,6 +565,32 @@ class TestListadoPublico:
         assert respuesta.url == reverse("siped:login")
         assert "siped_cookies" not in cliente.session
 
+    def test_listado_publico_expiro_http_500_redirige_al_login(
+        self,
+        cliente,
+    ) -> None:
+        html = (
+            "<script>parent.location = "
+            "'https://intranet.jussantacruz.gob.ar/siped/expiro_la_session.php';"
+            "</script>"
+        )
+        respuesta_intranet = _respuesta(html)
+        respuesta_intranet.status_code = 500
+        respuesta_intranet.raise_for_status.side_effect = requests.HTTPError(
+            response=respuesta_intranet,
+        )
+        sesion = _sesion_falsa(respuesta_intranet)
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(reverse("siped:listado_publico"))
+
+        assert respuesta.status_code == HTTPStatus.FOUND
+        assert respuesta.url == reverse("siped:login")
+        assert "siped_cookies" not in cliente.session
+
     def test_listado_publico_sin_pdf_devuelve_error(
         self,
         cliente,
@@ -510,6 +647,7 @@ class TestFormularioPublicoUI:
             'value="exp_anio"',
             'data-buscador-select="id_localidad"',
             'data-buscador-select="id_abogado"',
+            'data-dependencias-url="/siped/fragmento/dependencias/"',
             'data-secretarias-url="/siped/fragmento/secretarias/"',
             reverse("siped:listado_publico"),
             'target="_blank"',

@@ -12,6 +12,7 @@ AJAX_MOVIMIENTOS_URL = f"{BASE_URL}/siped/expediente/buscar/ver_mas_escritosAjax
 BUSQUEDA_PUBLICA_URL = f"{BASE_URL}/siped/expediente/buscar/submit.php"
 LISTADO_PUBLICO_URL = f"{BASE_URL}/siped/expediente/buscar/submitPDF2.php"
 SECRETARIAS_URL = f"{BASE_URL}/siped/expediente/buscar/secretaria.php"
+DEPENDENCIAS_URL = f"{BASE_URL}/siped/expediente/buscar/dependencia.php"
 
 # Tolerancia máxima del preámbulo HTML antes de la cabecera %PDF.
 PREAMBULO_PDF_MAXIMO = 1024

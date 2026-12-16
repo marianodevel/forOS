@@ -728,8 +728,8 @@ def listado_publico(request):
             params=params,
             timeout=60,
         )
-        respuesta.raise_for_status()
         session_manager.verificar_respuesta_autenticada(respuesta)
+        respuesta.raise_for_status()
     except SesionSIPEDExpirada:
         _limpiar_sesion_siped(request)
         messages.warning(request, SesionSIPEDExpirada.MENSAJE_POR_DEFECTO)
@@ -845,6 +845,43 @@ def opciones_busqueda_avanzada(request):
     return HttpResponse("\n".join(opciones))
 
 
+def _opciones_select_intranet(
+    request,
+    *,
+    url: str,
+    parametros: dict[str, str],
+    mensaje_error: str,
+) -> tuple[JsonResponse, None] | tuple[None, JsonResponse]:
+    """Consulta un <select> de la intranet y devuelve sus opciones en JSON."""
+    sesion = session_manager.crear_sesion_con_cookies(
+        request.session.get("siped_cookies"),
+    )
+    try:
+        respuesta = sesion.get(url, params=parametros, timeout=30)
+        session_manager.verificar_respuesta_autenticada(respuesta)
+        respuesta.raise_for_status()
+    except SesionSIPEDExpirada:
+        _limpiar_sesion_siped(request)
+        error = JsonResponse(
+            {
+                "error": SesionSIPEDExpirada.MENSAJE_POR_DEFECTO,
+                "sesion_expirada": True,
+            },
+            status=401,
+        )
+        return None, error
+    except requests.RequestException as exc:
+        logger.warning("%s: %s", mensaje_error, exc)
+        error = JsonResponse({"error": mensaje_error}, status=502)
+        return None, error
+
+    html = respuesta.content.decode("iso-8859-1", errors="replace")
+    return (
+        JsonResponse({"opciones": parsers.parsear_opciones_select(html)}),
+        None,
+    )
+
+
 @siped_login_required
 def fragmento_secretarias(request):
     """Devuelve las secretarías de una dependencia consultando la intranet."""
@@ -852,35 +889,29 @@ def fragmento_secretarias(request):
     if not dependencia:
         return JsonResponse({"opciones": []})
 
-    sesion = session_manager.crear_sesion_con_cookies(
-        request.session.get("siped_cookies"),
+    respuesta, error = _opciones_select_intranet(
+        request,
+        url=constants.SECRETARIAS_URL,
+        parametros={"DEP_id": dependencia},
+        mensaje_error="No se pudieron cargar las secretarías.",
     )
-    try:
-        respuesta = sesion.get(
-            constants.SECRETARIAS_URL,
-            params={"id_dependencia": dependencia},
-            timeout=30,
-        )
-        respuesta.raise_for_status()
-        session_manager.verificar_respuesta_autenticada(respuesta)
-    except SesionSIPEDExpirada:
-        _limpiar_sesion_siped(request)
-        return JsonResponse(
-            {
-                "error": SesionSIPEDExpirada.MENSAJE_POR_DEFECTO,
-                "sesion_expirada": True,
-            },
-            status=401,
-        )
-    except requests.RequestException as exc:
-        logger.warning("Error al consultar secretarías de SIPED: %s", exc)
-        return JsonResponse(
-            {"error": "No se pudieron cargar las secretarías."},
-            status=502,
-        )
+    return error if error is not None else respuesta
 
-    html = respuesta.content.decode("iso-8859-1", errors="replace")
-    return JsonResponse({"opciones": parsers.parsear_opciones_secretarias(html)})
+
+@siped_login_required
+def fragmento_dependencias(request):
+    """Devuelve las dependencias de una localidad consultando la intranet."""
+    localidad = str(request.GET.get("id_localidad") or "").strip()
+    if not localidad:
+        return JsonResponse({"opciones": []})
+
+    respuesta, error = _opciones_select_intranet(
+        request,
+        url=constants.DEPENDENCIAS_URL,
+        parametros={"DEP_id": localidad},
+        mensaje_error="No se pudieron cargar las dependencias.",
+    )
+    return error if error is not None else respuesta
 
 
 @require_POST

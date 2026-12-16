@@ -107,18 +107,25 @@ def verificar_sesion(session: requests.Session, url: str | None = None) -> bool:
             params={"inicio": 0},
             timeout=constants.VERIFICACION_TIMEOUT,
         )
+        # La intranet puede responder HTTP 500 con el script de expiración;
+        # hay que mirar el cuerpo antes de descartar la respuesta por status.
+        if es_pagina_login(respuesta):
+            return False
         respuesta.raise_for_status()
     except requests.HTTPError as exc:
         respuesta_error = exc.response
-        if respuesta_error is not None and respuesta_error.status_code in (401, 403):
-            return False
+        if respuesta_error is not None:
+            if respuesta_error.status_code in (401, 403):
+                return False
+            if es_pagina_login(respuesta_error):
+                return False
         logger.warning("No se pudo verificar la sesión SIPED: %s", exc)
         return True
     except requests.RequestException as exc:
         logger.warning("No se pudo verificar la sesión SIPED: %s", exc)
         return True
 
-    return not es_pagina_login(respuesta)
+    return True
 
 
 def autenticar_en_siped(usuario: str, clave: str) -> dict[str, str] | None:

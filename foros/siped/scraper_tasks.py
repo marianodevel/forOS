@@ -29,8 +29,8 @@ def descargar_archivo_en_memoria(
     """Descarga un archivo binario y lo retorna en memoria para el ORM."""
     try:
         respuesta = session.get(url_archivo, stream=True, timeout=30)
-        respuesta.raise_for_status()
         session_manager.verificar_respuesta_autenticada(respuesta)
+        respuesta.raise_for_status()
         return respuesta.content
     except requests.RequestException as e:
         logger.error("Error descargando archivo desde %s: %s", url_archivo, e)
@@ -49,6 +49,7 @@ def descargar_pdf_en_memoria(session: requests.Session, url_pdf: str) -> bytes:
     guardar sólo el documento y no un híbrido que pypdf no puede leer.
     """
     respuesta = session.get(url_pdf, timeout=30)
+    session_manager.verificar_respuesta_autenticada(respuesta)
     respuesta.raise_for_status()
 
     contenido = respuesta.content
@@ -82,8 +83,8 @@ def raspar_lista_expedientes(session: requests.Session) -> list[dict[str, str]]:
                 params=params,
                 timeout=30,
             )
-            r_lista.raise_for_status()
             session_manager.verificar_respuesta_autenticada(r_lista)
+            r_lista.raise_for_status()
 
             expedientes_en_pagina = parsers.parsear_lista_expedientes(r_lista.text)
             if not expedientes_en_pagina:
@@ -127,8 +128,8 @@ def raspar_movimientos_de_expediente(
     try:
         # 1. Petición inicial (puede ser frameset o contenido directo)
         r_detalle = session.get(link_contenedor, timeout=30)
-        r_detalle.raise_for_status()
         session_manager.verificar_respuesta_autenticada(r_detalle)
+        r_detalle.raise_for_status()
         soup = BeautifulSoup(r_detalle.text, "html.parser")
 
         # 2. Resolución dual (Lógica extraída del original)
@@ -136,8 +137,8 @@ def raspar_movimientos_de_expediente(
         if frame_sup and frame_sup.get("src"):
             url_contenido_real = urljoin(link_contenedor, frame_sup.get("src"))
             r_detalle = session.get(url_contenido_real, timeout=30)
-            r_detalle.raise_for_status()
             session_manager.verificar_respuesta_autenticada(r_detalle)
+            r_detalle.raise_for_status()
 
         # 3. Extracción de Parámetros AJAX
         ajax_params_base = parsers.parsear_detalle_para_ajax_params(r_detalle.text)
@@ -194,8 +195,8 @@ def raspar_movimientos_de_expediente(
                 params=ajax_params,
                 timeout=30,
             )
-            r_movimientos.raise_for_status()
             session_manager.verificar_respuesta_autenticada(r_movimientos)
+            r_movimientos.raise_for_status()
 
             if len(r_movimientos.text) < 200:
                 break
@@ -247,8 +248,8 @@ def raspar_contenido_documento(
 
     try:
         r_documento = session.get(document_url, timeout=30)
-        r_documento.raise_for_status()
         session_manager.verificar_respuesta_autenticada(r_documento)
+        r_documento.raise_for_status()
 
         datos = parsers.parsear_pagina_documento(r_documento.text)
 
@@ -256,8 +257,8 @@ def raspar_contenido_documento(
             url_alternativa = _url_documento_alternativa(document_url)
             if url_alternativa:
                 r_alternativa = session.get(url_alternativa, timeout=30)
-                r_alternativa.raise_for_status()
                 session_manager.verificar_respuesta_autenticada(r_alternativa)
+                r_alternativa.raise_for_status()
                 datos_alternativos = parsers.parsear_pagina_documento(
                     r_alternativa.text,
                 )
@@ -337,8 +338,8 @@ def raspar_busqueda_parametrizada(
     while True:
         try:
             respuesta = session.get(url_submit, params=payload, timeout=30)
-            respuesta.raise_for_status()
             session_manager.verificar_respuesta_autenticada(respuesta)
+            respuesta.raise_for_status()
 
             expedientes_pagina = parsers.parsear_lista_publica(respuesta.text)
 
