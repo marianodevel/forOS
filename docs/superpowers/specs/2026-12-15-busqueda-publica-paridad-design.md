@@ -144,10 +144,24 @@ dependencias queda solo como respaldo visual mientras responde la red).
   los tres selects buscables y en el público, OOB preservado.
 - Ejecutar `pytest`, `manage.py check` y `ruff` dentro de Docker.
 
+## Validación contra la intranet real
+
+- `secretaria.php` y `dependencia.php` reciben el parámetro `DEP_id` (no
+  `id_dependencia`/`id_localidad`); el front y los proxies ya lo envían así.
+- `secretaria.php?DEP_id=9` devuelve un `<select name="id_secretaria">` con
+  opciones (`SECRETARIA NRO. DOS`, `SECRETARIA NRO. UNO`) y el parser las
+  extrae; `dependencia.php?DEP_id=18` devuelve el `<select>` de dependencias
+  de la localidad.
+- Con la sesión vencida, ambos endpoints y `submitPDF2.php` responden
+  **HTTP 500** con `<script>parent.location = '.../expiro_la_session.php';</script>`.
+  Por eso la autenticación se verifica sobre el cuerpo antes de
+  `raise_for_status()`; de lo contrario se devolvía 502 en lugar de limpiar la
+  sesión y redirigir al login.
+
 ## Queda para el builder
 
-- Ajustar el parser real de `secretaria.php` y `submitPDF2.php` con la respuesta
-  real de la intranet (el usuario puede aportar una muestra si hace falta).
+- Validar `submitPDF2.php` con una sesión activa real y una búsqueda acotada
+  (la consulta amplia puede tardar mucho y bloquear la sesión PHP).
 - Definir detalle de estilos del combobox para selects de catálogo (Abogado
   tiene ~1000 opciones) y verificar rendimiento/UX.
 - Respetar los cambios no relacionados ya presentes en el working tree.
