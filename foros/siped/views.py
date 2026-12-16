@@ -766,13 +766,19 @@ def iniciar_descarga_publico(request):
     if not _sesion_remota_valida(request):
         return _respuesta_sesion_expirada(request)
 
-    link_detalle = request.POST.get("link_detalle_seleccionado")
     nombre_real = "descarga_publica"
     usuario = request.session["siped_username"]
     nombre_fase = "fase_descarga_publica"
 
+    form = DescargaPublicaForm(request.POST, usuario=usuario)
+    if not form.is_valid():
+        messages.warning(request, "Debe seleccionar un expediente público válido.")
+        return render(request, "siped/_fragmento_mensajes.html")
+
+    expediente = form.cleaned_data["link_detalle_seleccionado"]
+    link_detalle = expediente.link_detalle
     if not link_detalle:
-        messages.warning(request, "Debe seleccionar un expediente.")
+        messages.warning(request, "Debe seleccionar un expediente público válido.")
         return render(request, "siped/_fragmento_mensajes.html")
 
     estado_actual = gestor_tareas.obtener_estado_tarea(
@@ -806,15 +812,23 @@ def opciones_busqueda_avanzada(request):
         Expediente.objects.filter(
             usuario_asignado=usuario,
             origen__in=["PUBLICO", "BUSQUEDA_AVANZADA"],
-        ).order_by(F("fecha_ult_mov").desc(nulls_last=True)),
+        )
+        .exclude(link_detalle__isnull=True)
+        .exclude(link_detalle="")
+        .order_by(F("fecha_ult_mov").desc(nulls_last=True)),
     )
 
     opciones = [
         '<option value="">Elegí un expediente...</option>',
         *(
             format_html(
-                '<option value="{}">{} - {}</option>',
+                '<option value="{}" data-numero="{}" data-caratula="{}"'
+                ' data-dependencia="{}" data-fecha="{}">{} - {}</option>',
                 exp.link_detalle,
+                exp.numero_expediente,
+                exp.caratula or "",
+                exp.dependencia or "",
+                exp.fecha_ult_mov.strftime("%d/%m/%Y") if exp.fecha_ult_mov else "",
                 exp.numero_expediente,
                 exp.caratula,
             )

@@ -42,17 +42,78 @@
           hx-swap="beforeend"
           aria-label="Descargar PDFs de expediente público">
       {% csrf_token %}
-      <label for="{{ form_publica.link_detalle_seleccionado.id_for_label }}" class="visually-hidden">
-        Expediente público
-      </label>
-      <div class="input-group input-group-sm mb-2">
-        {{ form_publica.link_detalle_seleccionado }}
-        <button id="btn-descargar-pdf-publico"
-                class="btn btn-outline-primary"
-                type="submit"
-                {% if not existe_descarga_publica %}disabled{% endif %}>
-          Descargar PDFs
-        </button>
+      <div class="siped-combobox-wrapper mb-2"
+           data-buscador-expediente="{{ form_publica.link_detalle_seleccionado.id_for_label }}"
+           data-combobox-singular="expediente público"
+           data-combobox-plural="expedientes públicos"
+           data-combobox-error-vacio="Elegí un expediente público de la lista.">
+        <search class="siped-combobox" data-combobox-ui hidden>
+          <label for="buscar-expediente-publico" class="form-label small text-body-secondary mb-1">
+            Buscar expediente público
+          </label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text" aria-hidden="true">
+              <i class="bi bi-search"></i>
+            </span>
+            <input type="search"
+                   id="buscar-expediente-publico"
+                   class="form-control"
+                   role="combobox"
+                   aria-autocomplete="list"
+                   aria-expanded="false"
+                   aria-controls="lista-expedientes-publicos"
+                   aria-describedby="estado-busqueda-publico error-expediente-publico"
+                   placeholder="Número, carátula, dependencia o fecha..."
+                   autocomplete="off"
+                   autocorrect="off"
+                   autocapitalize="none"
+                   spellcheck="false"
+                   enterkeyhint="search"
+                   {% if not existe_descarga_publica %}disabled{% endif %} />
+            <button type="button"
+                    data-combobox-limpiar
+                    class="btn btn-outline-secondary"
+                    aria-label="Limpiar búsqueda"
+                    hidden>
+              <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+            <button id="btn-descargar-pdf-publico"
+                    class="btn btn-outline-primary"
+                    type="submit"
+                    {% if not existe_descarga_publica %}disabled{% endif %}>
+              Descargar PDFs
+            </button>
+          </div>
+          <ul id="lista-expedientes-publicos"
+              class="list-group siped-combobox-lista shadow-sm"
+              role="listbox"
+              aria-label="Expedientes públicos coincidentes"
+              hidden></ul>
+          <p id="estado-busqueda-publico"
+             data-combobox-estado
+             class="small text-body-secondary mb-0 mt-1"
+             role="status"
+             aria-live="polite"></p>
+          <p id="error-expediente-publico"
+             data-combobox-error
+             class="text-danger small mb-0 mt-1"
+             role="alert"
+             hidden></p>
+        </search>
+
+        <div class="input-group input-group-sm" data-combobox-fallback>
+          <label for="{{ form_publica.link_detalle_seleccionado.id_for_label }}" class="visually-hidden">
+            Expediente público
+          </label>
+          {{ form_publica.link_detalle_seleccionado }}
+          <button class="btn btn-outline-primary"
+                  type="submit"
+                  data-combobox-fallback-submit
+                  {% if not existe_descarga_publica %}disabled{% endif %}
+                  aria-label="Descargar PDFs del expediente público seleccionado">
+            Descargar PDFs
+          </button>
+        </div>
       </div>
       <div class="text-end">
         <button type="button"

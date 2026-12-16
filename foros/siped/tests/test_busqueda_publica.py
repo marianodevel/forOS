@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from unittest.mock import Mock
 from unittest.mock import patch
 
@@ -13,6 +14,7 @@ from foros.siped import scraper_tasks
 from foros.siped import session_manager
 from foros.siped.catalogos.abogados import ABOGADOS
 from foros.siped.forms import BusquedaAvanzadaForm
+from foros.siped.models import Expediente
 from foros.siped.parsers import parsear_opciones_secretarias
 
 pytestmark = pytest.mark.django_db
@@ -155,7 +157,9 @@ class TestScraperBusquedaPublica:
         assert params["inicio"] == 0
 
     def test_usa_defaults_originales_cuando_faltan_filtros(self) -> None:
-        lista_vacia = '<table class="table-striped"><tr><th>Expediente</th></tr></table>'
+        lista_vacia = (
+            '<table class="table-striped"><tr><th>Expediente</th></tr></table>'
+        )
         session = _sesion_falsa(_respuesta(lista_vacia))
 
         with patch("foros.siped.scraper_tasks.time.sleep"):
@@ -509,3 +513,108 @@ class TestFormularioPublicoUI:
             assert fragmento in contenido, fragmento
         assert "onclick=" not in contenido
         assert "onsubmit=" not in contenido
+
+
+class TestDescargaPublicaPuntual:
+    @pytest.fixture
+    def expediente_publico(self):
+        return Expediente.objects.create(
+            usuario_asignado="abogado",
+            numero_expediente="PUB/2025",
+            caratula="PUBLICO UNO",
+            origen="PUBLICO",
+            link_detalle="https://intranet/detalle/pub-1",
+            dependencia="JUZGADO 1",
+            fecha_ult_mov=date(2025, 1, 2),
+        )
+
+    def test_publico_usa_combobox_buscable_con_metadatos(
+        self,
+        cliente,
+        expediente_publico,
+    ) -> None:
+        contenido = cliente.get(reverse("siped:sincronizar")).content.decode()
+
+        assert 'data-buscador-expediente="id_link_detalle_seleccionado"' in contenido
+        assert 'id="buscar-expediente-publico"' in contenido
+        assert 'for="buscar-expediente-publico"' in contenido
+        assert 'role="combobox"' in contenido
+        assert 'aria-controls="lista-expedientes-publicos"' in contenido
+        assert 'data-numero="PUB/2025"' in contenido
+        assert 'data-caratula="PUBLICO UNO"' in contenido
+        assert 'data-dependencia="JUZGADO 1"' in contenido
+        assert 'data-fecha="02/01/2025"' in contenido
+        assert 'id="btn-descargar-pdf-publico"' in contenido
+
+    def test_opciones_busqueda_avanzada_incluye_metadatos(
+        self,
+        cliente,
+        expediente_publico,
+    ) -> None:
+        contenido = cliente.get(
+            reverse("siped:opciones_busqueda_avanzada"),
+        ).content.decode()
+
+        assert 'data-numero="PUB/2025"' in contenido
+        assert 'data-caratula="PUBLICO UNO"' in contenido
+        assert 'data-dependencia="JUZGADO 1"' in contenido
+        assert 'data-fecha="02/01/2025"' in contenido
+        assert 'id="btn-descargar-pdf-publico"' in contenido
+        assert 'hx-swap-oob="outerHTML"' in contenido
+
+    def test_iniciar_descarga_publico_rechaza_link_ajeno(self, cliente) -> None:
+        with (
+            patch("foros.siped.views._sesion_remota_valida", return_value=True),
+            patch("foros.siped.views.descarga_publica_task.delay") as delay,
+            patch(
+                "foros.siped.views.gestor_tareas.obtener_estado_tarea",
+                return_value={"estado": "IDLE", "resultado": ""},
+            ),
+        ):
+            respuesta = cliente.post(
+                reverse("siped:iniciar_descarga_publico"),
+                {"link_detalle_seleccionado": "https://intranet/detalle/ajeno"},
+            )
+
+        assert respuesta.status_code == 200
+        assert "Debe seleccionar un expediente público válido." in (
+            respuesta.content.decode()
+        )
+        delay.assert_not_called()
+
+    def test_iniciar_descarga_publico_valida_y_encola(
+        self,
+        cliente,
+        expediente_publico,
+    ) -> None:
+        with (
+            patch("foros.siped.views._sesion_remota_valida", return_value=True),
+            patch(
+                "foros.siped.views.gestor_tareas.obtener_estado_tarea",
+                return_value={"estado": "IDLE", "resultado": ""},
+            ),
+            patch(
+                "foros.siped.views.gestor_tareas.obtener_id_tarea",
+                return_value=None,
+            ),
+            patch(
+                "foros.siped.views.gestor_tareas.registrar_tarea_iniciada",
+            ) as registrar,
+            patch("foros.siped.views.descarga_publica_task.delay") as delay,
+        ):
+            delay.return_value.id = "tarea-pub"
+            respuesta = cliente.post(
+                reverse("siped:iniciar_descarga_publico"),
+                {
+                    "link_detalle_seleccionado": "https://intranet/detalle/pub-1",
+                },
+            )
+
+        assert respuesta.status_code == 200
+        assert "Iniciando descarga pública" in respuesta.content.decode()
+        delay.assert_called_once_with(
+            cookies={"PHPSESSID": "cookie"},
+            link_detalle="https://intranet/detalle/pub-1",
+            username="abogado",
+        )
+        registrar.assert_called_once_with("abogado", "descarga_publica", "tarea-pub")

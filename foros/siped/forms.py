@@ -121,19 +121,22 @@ class DescargaPublicaForm(forms.Form):
         queryset=Expediente.objects.none(),
         to_field_name="link_detalle",
         empty_label="Seleccione un expediente público...",
-        widget=forms.Select(attrs={"class": "form-select", "required": True}),
+        widget=ExpedienteSelectWidget(attrs={"class": "form-select", "required": True}),
     )
 
     def __init__(self, *args, **kwargs):
         usuario = kwargs.pop("usuario", None)
         super().__init__(*args, **kwargs)
         if usuario:
-            self.fields[
-                "link_detalle_seleccionado"
-            ].queryset = Expediente.objects.filter(
-                usuario_asignado=usuario,
-                origen__in=["PUBLICO", "BUSQUEDA_AVANZADA"],
-            ).order_by(F("fecha_ult_mov").desc(nulls_last=True))
+            self.fields["link_detalle_seleccionado"].queryset = (
+                Expediente.objects.filter(
+                    usuario_asignado=usuario,
+                    origen__in=["PUBLICO", "BUSQUEDA_AVANZADA"],
+                )
+                .exclude(link_detalle__isnull=True)
+                .exclude(link_detalle="")
+                .order_by(F("fecha_ult_mov").desc(nulls_last=True))
+            )
 
         self.fields["link_detalle_seleccionado"].label_from_instance = lambda obj: (
             f"{obj.numero_expediente} - {obj.caratula}"

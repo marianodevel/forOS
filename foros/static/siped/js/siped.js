@@ -398,12 +398,9 @@
               : "Elegí una opción de la lista."),
           requerido: wrapper.dataset.comboboxRequerido !== "false",
           sinDatos: esExpediente
-            ? "No hay expedientes privados sincronizados."
-            : "",
+            ? `No hay ${wrapper.dataset.comboboxPlural || "expedientes privados"} sincronizados.`
+            : `No hay ${wrapper.dataset.comboboxPlural || "opciones"} disponibles.`,
         };
-        if (!config.sinDatos) {
-          config.sinDatos = `No hay ${config.plural} disponibles.`;
-        }
 
         let opciones = [];
         let opcionesHtmlPrevio = select.innerHTML;
@@ -484,13 +481,6 @@
         function estadoInicial() {
           if (opciones.length === 0) {
             return config.sinDatos;
-          }
-          if (esExpediente) {
-            return `${opciones.length} ${
-              opciones.length === 1
-                ? "expediente privado disponible"
-                : "expedientes privados disponibles"
-            }`;
           }
           return `${opciones.length} ${
             opciones.length === 1
@@ -629,7 +619,7 @@
             } else if (coincidencias.length > MAX_RESULTADOS) {
               if (esExpediente) {
                 actualizarEstado(
-                  `Mostrando los ${MAX_RESULTADOS} más recientes de ${opciones.length} expedientes — escribí para buscar`
+                  `Mostrando los ${MAX_RESULTADOS} más recientes de ${opciones.length} ${config.plural} — escribí para buscar`
                 );
               } else {
                 actualizarEstado(
