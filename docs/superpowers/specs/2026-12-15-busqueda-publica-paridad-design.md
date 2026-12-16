@@ -13,9 +13,9 @@ SIPED original (HTML provisto) y que el dropdown de expedientes tenga buscador.
 ## Objetivos
 
 1. **Paridad del formulario público** con el formulario original:
-   - Localidad (buscable), Dependencia (dependiente de localidad), Secretaría
-     (dependiente de dependencia, cargada desde la intranet igual que el AJAX
-     original).
+   - Localidad (buscable), Dependencia (dependiente de localidad, cargada
+     desde `dependencia.php` igual que el AJAX original) y Secretaría
+     (dependiente de dependencia, cargada desde `secretaria.php`).
    - Expediente: N°, Año, Incidente.
    - Filtrar por: radios `todos` / `solo_archivados` / `excluir_archivados`.
    - Juicio (`TIPOS_JUICIO`), Carátula (`texto`), Nivel de acceso
@@ -68,19 +68,22 @@ SIPED original (HTML provisto) y que el dropdown de expedientes tenga buscador.
 
 ## Diseño
 
-### Catálogo de Secretarías
+### Catálogo de Dependencias y Secretarías
 
-No se versiona un catálogo estático: la app lo trae en vivo de la intranet con
-la sesión SIPED del usuario, igual que el AJAX original.
-- Nueva vista `GET siped:fragmento_secretarias?id_dependencia=<id>` (login
-  requerido): arma un `requests.Session` con las cookies de
-  `request.session["siped_cookies"]`, consulta
-  `{BASE_URL}/siped/expediente/buscar/secretaria.php?id_dependencia=<id>`,
-  verifica sesión con `verificar_respuesta_autenticada`, parsea las
-  `<option value="...">` (manejo de ISO-8859-1) y devuelve JSON/HTML de
-  opciones. Si no hay dependencia, devuelve lista vacía.
-- El front actualiza el `<select>` de Secretaría al cambiar Dependencia y lo
-  marca como buscable.
+No se versiona un catálogo estático: la app los trae en vivo de la intranet con
+la sesión SIPED del usuario, igual que el AJAX original (el catálogo local de
+dependencias queda solo como respaldo visual mientras responde la red).
+- Nuevas vistas `GET siped:fragmento_dependencias?id_localidad=<id>` y
+  `GET siped:fragmento_secretarias?id_dependencia=<id>` (login requerido):
+  arman un `requests.Session` con las cookies de
+  `request.session["siped_cookies"]`, consultan
+  `{BASE_URL}/siped/expediente/buscar/dependencia.php` y
+  `{BASE_URL}/siped/expediente/buscar/secretaria.php` con el parámetro real
+  `DEP_id`, verifican sesión con `verificar_respuesta_autenticada`, parsean las
+  `<option value="...">` (manejo de ISO-8859-1) y devuelven JSON
+  `{"opciones": [...]}`. Si falta el id, devuelven lista vacía.
+- El front actualiza Dependencia al cambiar Localidad y Secretaría al cambiar
+  Dependencia; ambos selects son buscables.
 
 ### Formulario y contrato con el scraper
 
@@ -101,7 +104,8 @@ la sesión SIPED del usuario, igual que el AJAX original.
 - Nueva vista `siped:listado_publico` que recibe los filtros del formulario vía
   GET, los normaliza como el scraper y hace GET a
   `{BASE_URL}/siped/expediente/buscar/submitPDF2.php` con la sesión del usuario;
-  devuelve el PDF como respuesta de descarga/visualización.
+  valida que la respuesta sea realmente PDF (cabecera `%PDF` dentro de los
+  primeros 1024 bytes) y lo devuelve inline.
 - En la plantilla, “Buscar” sigue lanzando la tarea HTMX/CSV; “Listado” se abre
   en pestaña nueva contra la vista anterior.
 
