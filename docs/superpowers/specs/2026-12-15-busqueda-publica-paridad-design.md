@@ -1,0 +1,149 @@
+# Búsqueda pública SIPED con paridad respecto del original
+
+Fecha: 2026-12-15
+
+## Intención y por qué
+
+La pestaña **“Búsquedas y reportes públicos”** de SIPED quedó con un subconjunto
+del formulario de búsqueda pública de la intranet original y con un selector de
+expedientes públicos que no permite encontrar y descargar un expediente puntual
+con comodidad. El usuario pidió que la pestaña replique todas las opciones del
+SIPED original (HTML provisto) y que el dropdown de expedientes tenga buscador.
+
+## Objetivos
+
+1. **Paridad del formulario público** con el formulario original:
+   - Localidad (buscable), Dependencia (dependiente de localidad), Secretaría
+     (dependiente de dependencia, cargada desde la intranet igual que el AJAX
+     original).
+   - Expediente: N°, Año, Incidente.
+   - Filtrar por: radios `todos` / `solo_archivados` / `excluir_archivados`.
+   - Juicio (`TIPOS_JUICIO`), Carátula (`texto`), Nivel de acceso
+     (`organismo_origen`: vacío / `1` PRIVADO / `2` PUBLICO).
+   - Abogado buscable (`ABOGADOS`); enviar `abogado`, `id_abogado` y
+     `txt_abogado` como el original.
+   - Justiciable: DNI, Apellido, Nombre/s.
+   - Fechas de alta desde/hasta con valores del original (día `0`/`1..31`,
+     mes vacío o `1..12`, año texto).
+   - Ordenar por: `exp_numero`, `exp_fecha_alta`, `exp_texto`, `loc_nombre`,
+     `dpn_descripcion`, `exp_anio`; Dirección `ASC`/`DESC`.
+   - Botones **Buscar** (reporte CSV como hoy) y **Listado** (PDF de la
+     intranet `submitPDF2.php` abierto en pestaña nueva).
+2. **Envío fiel al scraper**: `raspar_busqueda_parametrizada` debe reenviar
+   todos los filtros con los nombres y valores originales; eliminar el
+   hardcodeo de `ordenar_por`/`orden` y enviar `id_secretaria`.
+3. **Descarga de un expediente público puntual**: el select de “Acceso Público →
+   Opción 2” debe ser un combobox buscable (número, carátula, dependencia,
+   fecha), refrescable tras una búsqueda, y permitir lanzar la descarga del
+   expediente seleccionado.
+4. **Controles buscables** en Localidad y Abogado como en el original.
+
+## No objetivos
+
+- No se cambia el comportamiento de los formularios privados, salvo la
+  refactorización del combobox para reutilizarlo sin regresiones.
+- No se agregan dependencias JS nuevas (se reutiliza el patrón accesible propio).
+- No se tocan los cambios ajenos presentes en el working tree (contabilidad).
+
+## Restricciones
+
+- UI y mensajes en español.
+- Sesión SIPED activa y cookies en `request.session["siped_cookies"]`; las
+  excepciones de dominio (`SesionSIPEDExpirada`) se propagan/atienden como el
+  resto de la app.
+- Tests con Docker vía `pytest` y `manage.py check`.
+- El formulario original usa GET contra `submit.php` y `submitPDF2.php`.
+
+## Enfoques considerados
+
+1. **Paridad funcional completa (elegido)**: exponer todos los campos con los
+   valores originales, corregir el contrato form→scraper, proxy server-side para
+   Secretaría y Listado PDF, y combobox reutilizable para todos los selects
+   buscables.
+2. **Solo maquetado**: mostrar campos faltantes sin corregir valores/hardcodeos
+   del scraper; se descarta porque varios filtros no funcionarían.
+3. **Replicar el HTML/AJAX tal cual**: portar bootstrap-select y endpoints
+   externos desde el navegador; se descarta porque el navegador no tiene la
+   sesión de la intranet y rompería el patrón progresivo/accesible actual.
+
+## Diseño
+
+### Catálogo de Secretarías
+
+No se versiona un catálogo estático: la app lo trae en vivo de la intranet con
+la sesión SIPED del usuario, igual que el AJAX original.
+- Nueva vista `GET siped:fragmento_secretarias?id_dependencia=<id>` (login
+  requerido): arma un `requests.Session` con las cookies de
+  `request.session["siped_cookies"]`, consulta
+  `{BASE_URL}/siped/expediente/buscar/secretaria.php?id_dependencia=<id>`,
+  verifica sesión con `verificar_respuesta_autenticada`, parsea las
+  `<option value="...">` (manejo de ISO-8859-1) y devuelve JSON/HTML de
+  opciones. Si no hay dependencia, devuelve lista vacía.
+- El front actualiza el `<select>` de Secretaría al cambiar Dependencia y lo
+  marca como buscable.
+
+### Formulario y contrato con el scraper
+
+- `BusquedaAvanzadaForm` alineado al original: choices/labels de
+  `filtro_archivados`, `organismo_origen`, `ordenar_por`, `orden`, fechas
+  (días/meses sin cero inicial) y `abogado`.
+- La plantilla `_tarjeta_busqueda_avanzada.html` muestra todos los bloques en
+  secciones desplegables cómodas (Secretaría, Juicio, Abogado, Justiciable,
+  Fechas, Estado, Acceso, Orden), conservando el estilo actual.
+- `iniciar_busqueda_avanzada` limpia el form y deriva el payload de abogado:
+  `id_abogado` = id seleccionado, `txt_abogado` = texto de la opción,
+  `abogado` = texto completo, como el JS original.
+- `raspar_busqueda_parametrizada` usa los valores recibidos para
+  `ordenar_por`, `orden` e `id_secretaria`, sin pisarlos.
+
+### Botón Listado (PDF)
+
+- Nueva vista `siped:listado_publico` que recibe los filtros del formulario vía
+  GET, los normaliza como el scraper y hace GET a
+  `{BASE_URL}/siped/expediente/buscar/submitPDF2.php` con la sesión del usuario;
+  devuelve el PDF como respuesta de descarga/visualización.
+- En la plantilla, “Buscar” sigue lanzando la tarea HTMX/CSV; “Listado” se abre
+  en pestaña nueva contra la vista anterior.
+
+### Combobox buscable reutilizable
+
+- Se generaliza el combobox accesible ya existente en `siped.js` (role
+  combobox/listbox, normalización sin tildes, varios términos, teclado
+  IME-safe, limpieza, fallback nativo) para inicializarse sobre cualquier
+  `<select>` marcado con atributos `data-*` (textos singular/plural,
+  placeholder, límite de resultados).
+- Se aplica a:
+  - Localidad y Abogado (búsqueda local sobre las opciones ya renderizadas).
+  - Select de expediente público en “Acceso Público → Opción 2”, enriquecido
+    con `ExpedienteSelectWidget` (número, carátula, dependencia, fecha).
+- El combobox de expedientes privados conserva su comportamiento y textos.
+
+### Refresco del selector público y descarga puntual
+
+- `DescargaPublicaForm` usa `ExpedienteSelectWidget` para adjuntar metadatos a
+  cada opción.
+- “Actualizar opciones” mantiene el endpoint existente con `<option>` + botón
+  OOB, y el combobox escucha el swap para reconstruir su lista y estado sin
+  recargar la página.
+- `iniciar_descarga_publico` valida la selección con `DescargaPublicaForm`
+  antes de encolar la tarea; la descarga del expediente puntual sigue usando la
+  tarea existente.
+
+## Pruebas
+
+- Formulario: valores/choices exactos del original y derivación de abogado.
+- Scraper: payload passthrough (orden, fechas, secretaría, archivados,
+  abogado) con sesión mockeada.
+- Vistas: secretarías (parsing, sesión expirada), listado PDF (URL/params,
+  respuesta binaria, sesión expirada), validación de descarga pública.
+- UI: todos los campos presentes con valores correctos, markup de combobox en
+  los tres selects buscables y en el público, OOB preservado.
+- Ejecutar `pytest`, `manage.py check` y `ruff` dentro de Docker.
+
+## Queda para el builder
+
+- Ajustar el parser real de `secretaria.php` y `submitPDF2.php` con la respuesta
+  real de la intranet (el usuario puede aportar una muestra si hace falta).
+- Definir detalle de estilos del combobox para selects de catálogo (Abogado
+  tiene ~1000 opciones) y verificar rendimiento/UX.
+- Respetar los cambios no relacionados ya presentes en el working tree.
