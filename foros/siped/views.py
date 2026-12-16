@@ -690,7 +690,7 @@ def iniciar_busqueda_avanzada(request):
     tarea = busqueda_avanzada_task.delay(
         cookies=request.session["siped_cookies"],
         username=usuario,
-        filtros=form.cleaned_data,
+        filtros=form.obtener_filtros(),
     )
     gestor_tareas.registrar_tarea_iniciada(usuario, nombre_real, tarea.id)
 

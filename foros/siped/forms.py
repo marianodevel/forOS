@@ -213,6 +213,15 @@ class BusquedaAvanzadaForm(forms.Form):
         ),
     )
 
+    id_secretaria = forms.ChoiceField(
+        label="Secretaría",
+        choices=[("", "Todas las secretarías")],
+        required=False,
+        widget=forms.Select(
+            attrs={"class": "form-select form-select-sm", "id": "id_secretaria"},
+        ),
+    )
+
     # --- Bloque: Tipo de Juicio ---
     juicio = forms.ChoiceField(
         label="Tipo de Juicio",
@@ -223,12 +232,12 @@ class BusquedaAvanzadaForm(forms.Form):
 
     # --- Bloque: Rango de Fechas (Desde) ---
     fecha_alta_dia_desde = forms.ChoiceField(
-        choices=[("0", "Día")] + [(str(i), str(i).zfill(2)) for i in range(1, 32)],
+        choices=[("0", "")] + [(str(i), str(i)) for i in range(1, 32)],
         required=False,
         widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
     fecha_alta_mes_desde = forms.ChoiceField(
-        choices=[("", "Mes")] + [(str(i), str(i).zfill(2)) for i in range(1, 13)],
+        choices=[("", "")] + [(str(i), str(i)) for i in range(1, 13)],
         required=False,
         widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
@@ -241,12 +250,12 @@ class BusquedaAvanzadaForm(forms.Form):
 
     # --- Bloque: Rango de Fechas (Hasta) ---
     fecha_alta_dia_hasta = forms.ChoiceField(
-        choices=[("0", "Día")] + [(str(i), str(i).zfill(2)) for i in range(1, 32)],
+        choices=[("0", "")] + [(str(i), str(i)) for i in range(1, 32)],
         required=False,
         widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
     fecha_alta_mes_hasta = forms.ChoiceField(
-        choices=[("", "Mes")] + [(str(i), str(i).zfill(2)) for i in range(1, 13)],
+        choices=[("", "")] + [(str(i), str(i)) for i in range(1, 13)],
         required=False,
         widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
@@ -259,38 +268,63 @@ class BusquedaAvanzadaForm(forms.Form):
 
     # --- Bloque: Filtros Adicionales ---
     filtro_archivados = forms.ChoiceField(
+        label="Filtrar por",
         choices=[
             ("todos", "Todos"),
-            ("no_archivados", "En Letra (No Archivados)"),
-            ("archivados", "Archivados"),
+            ("solo_archivados", "Solo archivados"),
+            ("excluir_archivados", "Excluir archivados"),
         ],
         required=False,
-        widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
+        initial="todos",
+        widget=forms.RadioSelect(attrs={"class": "form-check-input"}),
     )
 
     organismo_origen = forms.ChoiceField(
+        label="Nivel de acceso",
         choices=[
-            ("1", "Solo mis expedientes (Privado)"),
-            ("2", "Acceso Público (Todos)"),
+            ("", "Todos"),
+            ("1", "Privado"),
+            ("2", "Público"),
         ],
         required=False,
-        initial="2",
         widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
 
     # --- Bloque: Ordenamiento ---
     ordenar_por = forms.ChoiceField(
+        label="Ordenar por",
         choices=[
-            ("expediente", "Número de Expediente"),
-            ("fecha_alta", "Fecha de Alta"),
-            ("caratula", "Carátula"),
+            ("", "Por defecto"),
+            ("exp_numero", "Número de expediente"),
+            ("exp_fecha_alta", "Fecha de alta"),
+            ("exp_texto", "Carátula"),
+            ("loc_nombre", "Localidad"),
+            ("dpn_descripcion", "Dependencia"),
+            ("exp_anio", "Año"),
         ],
         required=False,
         widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
 
     orden = forms.ChoiceField(
-        choices=[("DESC", "Descendente"), ("ASC", "Ascendente")],
+        label="Dirección",
+        choices=[("ASC", "Ascendente"), ("DESC", "Descendente")],
         required=False,
+        initial="ASC",
         widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
+
+    def obtener_filtros(self) -> dict:
+        """Normaliza los datos validados con el contrato del formulario original."""
+        filtros = dict(self.cleaned_data)
+        abogado_id = str(filtros.get("abogado") or "").strip()
+        if abogado_id:
+            etiqueta = ABOGADOS.get(abogado_id, "")
+            filtros["id_abogado"] = abogado_id
+            filtros["txt_abogado"] = etiqueta
+            filtros["abogado"] = etiqueta
+        else:
+            filtros["id_abogado"] = ""
+            filtros["txt_abogado"] = ""
+            filtros["abogado"] = ""
+        return filtros

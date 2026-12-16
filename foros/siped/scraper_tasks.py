@@ -289,25 +289,22 @@ def raspar_contenido_documento(
         return None
 
 
-def raspar_busqueda_parametrizada(
-    session: requests.Session,
+def construir_payload_busqueda_publica(
     filtros_usuario: dict[str, Any],
-) -> list[dict[str, Any]]:
-    url_submit = f"{constants.BASE_URL}/siped/expediente/buscar/submit.php"
-
-    payload = {
-        "id_localidad": filtros_usuario.get("id_localidad", "18"),
-        "id_dependencia": filtros_usuario.get("id_dependencia", ""),
+) -> dict[str, Any]:
+    """Arma los parámetros con los nombres y valores del formulario original."""
+    return {
         "nro_expediente": filtros_usuario.get("nro_expediente", ""),
         "anio": filtros_usuario.get("anio", ""),
         "cmb_documental": filtros_usuario.get("cmb_documental", ""),
-        "filtro_archivados": filtros_usuario.get("filtro_archivados", "todos"),
-        "juicio": filtros_usuario.get("juicio", ""),
         "texto": filtros_usuario.get("texto", ""),
-        "organismo_origen": filtros_usuario.get("organismo_origen", "2"),
+        "juicio": filtros_usuario.get("juicio", ""),
+        "id_localidad": filtros_usuario.get("id_localidad", "18"),
+        "id_dependencia": filtros_usuario.get("id_dependencia", ""),
+        "id_secretaria": filtros_usuario.get("id_secretaria", ""),
+        "abogado": filtros_usuario.get("abogado", ""),
         "id_abogado": filtros_usuario.get("id_abogado", ""),
         "txt_abogado": filtros_usuario.get("txt_abogado", ""),
-        "abogado": filtros_usuario.get("abogado", ""),
         "dnij": filtros_usuario.get("dnij", ""),
         "apellidoj": filtros_usuario.get("apellidoj", ""),
         "nombresj": filtros_usuario.get("nombresj", ""),
@@ -318,10 +315,20 @@ def raspar_busqueda_parametrizada(
         "fecha_alta_dia_hasta": filtros_usuario.get("fecha_alta_dia_hasta", "0"),
         "fecha_alta_mes_hasta": filtros_usuario.get("fecha_alta_mes_hasta", ""),
         "fecha_alta_anio_hasta": filtros_usuario.get("fecha_alta_anio_hasta", ""),
-        "ordenar_por": "exp_numero",
-        "orden": "ASC",
-        "inicio": 0,
+        "filtro_archivados": filtros_usuario.get("filtro_archivados") or "todos",
+        "organismo_origen": filtros_usuario.get("organismo_origen", "2"),
+        "ordenar_por": filtros_usuario.get("ordenar_por") or "exp_numero",
+        "orden": filtros_usuario.get("orden") or "ASC",
     }
+
+
+def raspar_busqueda_parametrizada(
+    session: requests.Session,
+    filtros_usuario: dict[str, Any],
+) -> list[dict[str, Any]]:
+    url_submit = constants.BUSQUEDA_PUBLICA_URL
+    payload = construir_payload_busqueda_publica(filtros_usuario)
+    payload["inicio"] = 0
 
     all_expedientes = []
     page_count = 1
