@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from http import HTTPStatus
 from unittest.mock import Mock
 from unittest.mock import patch
 
@@ -104,8 +105,11 @@ class TestScraperBusquedaPublica:
         lista_html = """
         <html><body>
           <table class="table-striped">
-            <tr><th>Expediente</th><th>Caratula</th><th>Partes</th><th>Estado</th>
-                <th>Ult. mov.</th><th>Localidad</th><th>Dependencia</th><th>Secretaria</th></tr>
+            <tr>
+              <th>Expediente</th><th>Caratula</th><th>Partes</th><th>Estado</th>
+              <th>Ult. mov.</th><th>Localidad</th><th>Dependencia</th>
+              <th>Secretaria</th>
+            </tr>
             <tr>
               <td>123/2024</td><td>PEREZ C GOMEZ</td><td>2</td><td>En letra</td>
               <td>01/02/2024</td><td>Rio Gallegos</td>
@@ -205,7 +209,7 @@ class TestIniciarBusquedaAvanzada:
                 },
             )
 
-        assert respuesta.status_code == 200
+        assert respuesta.status_code == HTTPStatus.OK
         filtros = delay.call_args.kwargs["filtros"]
         assert filtros["id_abogado"] == "2"
         assert filtros["txt_abogado"] == ABOGADOS["2"]
@@ -265,7 +269,7 @@ class TestSecretarias:
         ) as crear:
             respuesta = cliente.get(reverse("siped:fragmento_secretarias"))
 
-        assert respuesta.status_code == 200
+        assert respuesta.status_code == HTTPStatus.OK
         assert respuesta.json() == {"opciones": []}
         crear.assert_not_called()
 
@@ -290,7 +294,7 @@ class TestSecretarias:
                 {"id_dependencia": "9"},
             )
 
-        assert respuesta.status_code == 200
+        assert respuesta.status_code == HTTPStatus.OK
         assert respuesta.json() == {
             "opciones": [{"value": "12", "label": "SECRETARIA CIVIL"}],
         }
@@ -329,7 +333,7 @@ class TestSecretarias:
                 {"id_dependencia": "9"},
             )
 
-        assert respuesta.status_code == 401
+        assert respuesta.status_code == HTTPStatus.UNAUTHORIZED
         assert "error" in respuesta.json()
         assert "siped_cookies" not in cliente.session
 
@@ -353,7 +357,7 @@ class TestSecretarias:
                 {"id_dependencia": "9"},
             )
 
-        assert respuesta.status_code == 401
+        assert respuesta.status_code == HTTPStatus.UNAUTHORIZED
         assert "siped_cookies" not in cliente.session
 
     def test_detecta_expiro_la_session_como_sesion_vencida(self) -> None:
@@ -377,7 +381,7 @@ class TestSecretarias:
                 {"id_dependencia": "9"},
             )
 
-        assert respuesta.status_code == 502
+        assert respuesta.status_code == HTTPStatus.BAD_GATEWAY
         assert "error" in respuesta.json()
 
 
@@ -412,7 +416,7 @@ class TestListadoPublico:
                 },
             )
 
-        assert respuesta.status_code == 200
+        assert respuesta.status_code == HTTPStatus.OK
         assert respuesta["Content-Type"] == "application/pdf"
         assert "inline" in respuesta["Content-Disposition"]
         assert respuesta.content == b"%PDF-1.4 listado"
@@ -446,7 +450,7 @@ class TestListadoPublico:
         ):
             respuesta = cliente.get(reverse("siped:listado_publico"))
 
-        assert respuesta.status_code == 302
+        assert respuesta.status_code == HTTPStatus.FOUND
         assert respuesta.url == reverse("siped:login")
         assert "siped_cookies" not in cliente.session
 
@@ -464,7 +468,7 @@ class TestListadoPublico:
         ):
             respuesta = cliente.get(reverse("siped:listado_publico"))
 
-        assert respuesta.status_code == 502
+        assert respuesta.status_code == HTTPStatus.BAD_GATEWAY
         assert "PDF" in respuesta.content.decode()
 
     def test_listado_publico_parametros_invalidos(self, cliente) -> None:
@@ -476,7 +480,7 @@ class TestListadoPublico:
                 {"abogado": "no-existe"},
             )
 
-        assert respuesta.status_code == 400
+        assert respuesta.status_code == HTTPStatus.BAD_REQUEST
         crear.assert_not_called()
 
 
@@ -576,7 +580,7 @@ class TestDescargaPublicaPuntual:
                 {"link_detalle_seleccionado": "https://intranet/detalle/ajeno"},
             )
 
-        assert respuesta.status_code == 200
+        assert respuesta.status_code == HTTPStatus.OK
         assert "Debe seleccionar un expediente público válido." in (
             respuesta.content.decode()
         )
@@ -610,7 +614,7 @@ class TestDescargaPublicaPuntual:
                 },
             )
 
-        assert respuesta.status_code == 200
+        assert respuesta.status_code == HTTPStatus.OK
         assert "Iniciando descarga pública" in respuesta.content.decode()
         delay.assert_called_once_with(
             cookies={"PHPSESSID": "cookie"},

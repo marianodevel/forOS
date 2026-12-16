@@ -13,6 +13,9 @@ BUSQUEDA_PUBLICA_URL = f"{BASE_URL}/siped/expediente/buscar/submit.php"
 LISTADO_PUBLICO_URL = f"{BASE_URL}/siped/expediente/buscar/submitPDF2.php"
 SECRETARIAS_URL = f"{BASE_URL}/siped/expediente/buscar/secretaria.php"
 
+# Tolerancia máxima del preámbulo HTML antes de la cabecera %PDF.
+PREAMBULO_PDF_MAXIMO = 1024
+
 # Tiempo máximo para comprobar si la sesión de la intranet sigue viva.
 VERIFICACION_TIMEOUT = 15
 

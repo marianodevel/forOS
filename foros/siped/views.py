@@ -744,7 +744,7 @@ def listado_publico(request):
 
     contenido = respuesta.content or b""
     inicio_pdf = contenido.find(b"%PDF")
-    if inicio_pdf < 0 or inicio_pdf > 1024:
+    if inicio_pdf < 0 or inicio_pdf > constants.PREAMBULO_PDF_MAXIMO:
         logger.warning("La intranet no devolvió un PDF para el listado público.")
         return HttpResponse(
             "La intranet no devolvió un PDF válido.",
