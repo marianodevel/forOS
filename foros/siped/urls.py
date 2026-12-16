@@ -66,6 +66,11 @@ urlpatterns = [
         views.opciones_busqueda_avanzada,
         name="opciones_busqueda_avanzada",
     ),
+    path(
+        "fragmento/secretarias/",
+        views.fragmento_secretarias,
+        name="fragmento_secretarias",
+    ),
     # Endpoints de descarga de archivos y reportes CSV
     path(
         "descargar/<str:tipo>/<str:nombre_archivo>/",

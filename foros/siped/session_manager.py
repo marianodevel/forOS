@@ -15,6 +15,8 @@ logger = logging.getLogger(__name__)
 
 # El login legacy de la intranet siempre apunta a este endpoint.
 _PAGINA_LOGIN = "controli2.php"
+# Algunos endpoints responden HTTP 200 con una redirección a esta página.
+_PAGINA_EXPIRADA = "expiro_la_session.php"
 _CAMPOS_USUARIO = {"usuario", "user", "username"}
 _CAMPOS_CLAVE = {"pass", "password", "clave"}
 
@@ -36,7 +38,7 @@ def es_pagina_login(respuesta: requests.Response) -> bool:
     status code.
     """
     url_final = str(getattr(respuesta, "url", "") or "").lower()
-    if _PAGINA_LOGIN in url_final:
+    if _PAGINA_LOGIN in url_final or _PAGINA_EXPIRADA in url_final:
         return True
 
     contenido = getattr(respuesta, "content", b"") or b""
@@ -45,7 +47,7 @@ def es_pagina_login(respuesta: requests.Response) -> bool:
 
     for previa in getattr(respuesta, "history", None) or []:
         destino = str(previa.headers.get("Location", "")).lower()
-        if _PAGINA_LOGIN in destino:
+        if _PAGINA_LOGIN in destino or _PAGINA_EXPIRADA in destino:
             return True
 
     if not _es_respuesta_html(respuesta):
@@ -54,6 +56,9 @@ def es_pagina_login(respuesta: requests.Response) -> bool:
     html = getattr(respuesta, "text", "") or ""
     if not html.strip():
         return False
+
+    if _PAGINA_EXPIRADA in html.lower():
+        return True
 
     soup = BeautifulSoup(html, "html.parser")
 

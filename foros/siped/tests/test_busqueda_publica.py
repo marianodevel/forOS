@@ -10,8 +10,10 @@ import requests
 from django.urls import reverse
 
 from foros.siped import scraper_tasks
+from foros.siped import session_manager
 from foros.siped.catalogos.abogados import ABOGADOS
 from foros.siped.forms import BusquedaAvanzadaForm
+from foros.siped.parsers import parsear_opciones_secretarias
 
 pytestmark = pytest.mark.django_db
 
@@ -207,3 +209,169 @@ class TestIniciarBusquedaAvanzada:
         assert filtros["ordenar_por"] == "exp_anio"
         assert filtros["orden"] == "DESC"
         assert filtros["filtro_archivados"] == "excluir_archivados"
+
+
+LOGIN_HTML = """
+<html><body>
+  <form action="/servicios/controli2.php" method="post">
+    <input name="usuario" type="text">
+    <input name="pass" type="password">
+    <button type="submit">Ingresar</button>
+  </form>
+</body></html>
+"""
+
+
+@pytest.fixture
+def cliente(client, db):
+    session = client.session
+    session["siped_cookies"] = {"PHPSESSID": "cookie"}
+    session["siped_username"] = "abogado"
+    session.save()
+    return client
+
+
+class TestSecretarias:
+    def test_parsear_opciones_ignora_vacias_y_normaliza_espacios(self) -> None:
+        html = """
+        <select name="id_secretaria">
+          <option value="">Seleccione...</option>
+          <option value="12">  SECRETARIA   CIVIL  </option>
+          <option value="13">SECRETARIA PENAL</option>
+        </select>
+        """
+        assert parsear_opciones_secretarias(html) == [
+            {"value": "12", "label": "SECRETARIA CIVIL"},
+            {"value": "13", "label": "SECRETARIA PENAL"},
+        ]
+
+    def test_parsear_opciones_sin_select_usa_options_sueltos(self) -> None:
+        html = '<option value="7">SECRETARIA UNO</option>'
+
+        assert parsear_opciones_secretarias(html) == [
+            {"value": "7", "label": "SECRETARIA UNO"},
+        ]
+
+    def test_fragmento_secretarias_sin_dependencia_devuelve_vacio(
+        self,
+        cliente,
+    ) -> None:
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+        ) as crear:
+            respuesta = cliente.get(reverse("siped:fragmento_secretarias"))
+
+        assert respuesta.status_code == 200
+        assert respuesta.json() == {"opciones": []}
+        crear.assert_not_called()
+
+    def test_fragmento_secretarias_consulta_intranet(
+        self,
+        cliente,
+    ) -> None:
+        html = (
+            b'<select name="id_secretaria">'
+            b'<option value=""></option>'
+            b'<option value="12">SECRETARIA CIVIL</option>'
+            b"</select>"
+        )
+        sesion = _sesion_falsa(_respuesta(html))
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ) as crear:
+            respuesta = cliente.get(
+                reverse("siped:fragmento_secretarias"),
+                {"id_dependencia": "9"},
+            )
+
+        assert respuesta.status_code == 200
+        assert respuesta.json() == {
+            "opciones": [{"value": "12", "label": "SECRETARIA CIVIL"}],
+        }
+        crear.assert_called_once_with({"PHPSESSID": "cookie"})
+        url = sesion.get.call_args.args[0]
+        assert url.endswith("/siped/expediente/buscar/secretaria.php")
+        assert sesion.get.call_args.kwargs["params"] == {"id_dependencia": "9"}
+
+    def test_fragmento_secretarias_decodifica_iso_8859_1(self, cliente) -> None:
+        html = (
+            '<select name="id_secretaria"><option value="1">'
+            "SECRETARÍA ÚNICA</option></select>"
+        ).encode("iso-8859-1")
+        sesion = _sesion_falsa(_respuesta(html))
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(
+                reverse("siped:fragmento_secretarias"),
+                {"id_dependencia": "9"},
+            )
+
+        assert respuesta.json()["opciones"][0]["label"] == "SECRETARÍA ÚNICA"
+
+    def test_fragmento_secretarias_sesion_expirada(self, cliente) -> None:
+        sesion = _sesion_falsa(_respuesta(LOGIN_HTML))
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(
+                reverse("siped:fragmento_secretarias"),
+                {"id_dependencia": "9"},
+            )
+
+        assert respuesta.status_code == 401
+        assert "error" in respuesta.json()
+        assert "siped_cookies" not in cliente.session
+
+    def test_fragmento_secretarias_detecta_redireccion_expirada(
+        self,
+        cliente,
+    ) -> None:
+        html = (
+            "<script>parent.location = "
+            "'https://intranet.jussantacruz.gob.ar/siped/expiro_la_session.php';"
+            "</script>"
+        )
+        sesion = _sesion_falsa(_respuesta(html))
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(
+                reverse("siped:fragmento_secretarias"),
+                {"id_dependencia": "9"},
+            )
+
+        assert respuesta.status_code == 401
+        assert "siped_cookies" not in cliente.session
+
+    def test_detecta_expiro_la_session_como_sesion_vencida(self) -> None:
+        html = (
+            "<script>parent.location = "
+            "'https://intranet.jussantacruz.gob.ar/siped/expiro_la_session.php';"
+            "</script>"
+        )
+        assert session_manager.es_pagina_login(_respuesta(html))
+
+    def test_fragmento_secretarias_error_de_red(self, cliente) -> None:
+        sesion = _sesion_falsa()
+        sesion.get.side_effect = requests.ConnectionError("sin red")
+
+        with patch(
+            "foros.siped.views.session_manager.crear_sesion_con_cookies",
+            return_value=sesion,
+        ):
+            respuesta = cliente.get(
+                reverse("siped:fragmento_secretarias"),
+                {"id_dependencia": "9"},
+            )
+
+        assert respuesta.status_code == 502
+        assert "error" in respuesta.json()

@@ -453,3 +453,22 @@ def parsear_lista_publica(html_content: str) -> list[dict[str, str | None]]:
             )
 
     return expedientes
+
+
+def parsear_opciones_secretarias(html_content: str) -> list[dict[str, str]]:
+    """Extrae las opciones de secretaría devueltas por el AJAX de la intranet."""
+    soup = BeautifulSoup(html_content, "html.parser")
+    select = soup.find(
+        "select",
+        attrs={"name": lambda valor: valor in ("id_secretaria", "secretaria")},
+    ) or soup.find("select")
+    opciones = select.find_all("option") if select else soup.find_all("option")
+
+    resultado: list[dict[str, str]] = []
+    for opcion in opciones:
+        valor = str(opcion.get("value") or "").strip()
+        etiqueta = " ".join(opcion.get_text(" ", strip=True).split())
+        if not valor:
+            continue
+        resultado.append({"value": valor, "label": etiqueta or valor})
+    return resultado

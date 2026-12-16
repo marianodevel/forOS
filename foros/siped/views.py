@@ -8,6 +8,7 @@ from datetime import timedelta
 from functools import wraps
 from pathlib import Path
 
+import requests
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.staticfiles import finders
@@ -30,8 +31,10 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
+from . import constants
 from . import gestor_almacenamiento
 from . import gestor_tareas
+from . import parsers
 from . import session_manager
 from .catalogos.dependencias import DEPENDENCIAS_POR_LOCALIDAD
 from .cripto import cifrar_cookies
@@ -770,6 +773,44 @@ def opciones_busqueda_avanzada(request):
     opciones.append(boton_oob)
 
     return HttpResponse("\n".join(opciones))
+
+
+@siped_login_required
+def fragmento_secretarias(request):
+    """Devuelve las secretarías de una dependencia consultando la intranet."""
+    dependencia = str(request.GET.get("id_dependencia") or "").strip()
+    if not dependencia:
+        return JsonResponse({"opciones": []})
+
+    sesion = session_manager.crear_sesion_con_cookies(
+        request.session.get("siped_cookies"),
+    )
+    try:
+        respuesta = sesion.get(
+            constants.SECRETARIAS_URL,
+            params={"id_dependencia": dependencia},
+            timeout=30,
+        )
+        respuesta.raise_for_status()
+        session_manager.verificar_respuesta_autenticada(respuesta)
+    except SesionSIPEDExpirada:
+        _limpiar_sesion_siped(request)
+        return JsonResponse(
+            {
+                "error": SesionSIPEDExpirada.MENSAJE_POR_DEFECTO,
+                "sesion_expirada": True,
+            },
+            status=401,
+        )
+    except requests.RequestException as exc:
+        logger.warning("Error al consultar secretarías de SIPED: %s", exc)
+        return JsonResponse(
+            {"error": "No se pudieron cargar las secretarías."},
+            status=502,
+        )
+
+    html = respuesta.content.decode("iso-8859-1", errors="replace")
+    return JsonResponse({"opciones": parsers.parsear_opciones_secretarias(html)})
 
 
 @require_POST
