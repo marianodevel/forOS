@@ -8,6 +8,7 @@ from django.conf import settings
 BASE_URL = "https://intranet.jussantacruz.gob.ar"
 LOGIN_URL = f"{BASE_URL}/servicios/controli2.php"
 LISTA_EXPEDIENTES_URL = f"{BASE_URL}/siped/expediente/buscar/submit_buscar_abogado.php"
+DETALLE_EXPEDIENTE_URL = f"{BASE_URL}/siped/expediente/buscar/DetalleExpediente.php"
 AJAX_MOVIMIENTOS_URL = f"{BASE_URL}/siped/expediente/buscar/ver_mas_escritosAjax.php"
 BUSQUEDA_PUBLICA_URL = f"{BASE_URL}/siped/expediente/buscar/submit.php"
 LISTADO_PUBLICO_URL = f"{BASE_URL}/siped/expediente/buscar/submitPDF2.php"

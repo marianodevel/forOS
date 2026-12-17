@@ -121,7 +121,10 @@ def parsear_lista_expedientes(html_content: str) -> list[dict[str, str]]:
                 if btn:
                     match = re.search(r"id=(\d+)", btn.get("onclick", ""))
                     if match:
-                        link_detalle = f"ver_detalle.php?id={match.group(1)}"
+                        link_detalle = (
+                            f"{constants.DETALLE_EXPEDIENTE_URL}"
+                            f"?id={match.group(1)}"
+                        )
 
             expedientes.append(
                 {
@@ -417,8 +420,7 @@ def parsear_lista_publica(html_content: str) -> list[dict[str, str | None]]:
                 if match:
                     exp_id = match.group(1)
                     link_detalle = (
-                        "../expediente/expediente/buscar/DetalleExpediente.php"
-                        f"?id={exp_id}"
+                        f"{constants.DETALLE_EXPEDIENTE_URL}?id={exp_id}"
                     )
 
             (
@@ -443,12 +445,7 @@ def parsear_lista_publica(html_content: str) -> list[dict[str, str | None]]:
                     "localidad": localidad,
                     "dependencia": dependencia,
                     "secretaria": resto[0] if resto else "",
-                    "link_detalle": urljoin(
-                        constants.LISTA_EXPEDIENTES_URL,
-                        link_detalle,
-                    )
-                    if link_detalle
-                    else None,
+                    "link_detalle": link_detalle,
                 },
             )
 

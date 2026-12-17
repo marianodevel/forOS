@@ -1,5 +1,6 @@
 """Pruebas del parser de la tabla de movimientos de la intranet."""
 
+from foros.siped import constants
 from foros.siped import parsers
 
 URL_ESCRITO = "https://intranet/siped/expediente/buscar/ver_escrito_detexp.php?id=1"
@@ -235,3 +236,56 @@ class TestParsearListaPublica:
         assert fila["localidad"] == "RIO GALLEGOS"
         assert fila["dependencia"] == "JUZGADO DE PRIMERA INSTANCIA DE LA FAMILIA"
         assert fila["secretaria"] == ""
+        assert fila["link_detalle"] == (
+            f"{constants.DETALLE_EXPEDIENTE_URL}?id=123"
+        )
+        assert "/expediente/expediente/" not in fila["link_detalle"]
+
+    def test_sin_id_no_inventa_un_enlace(self) -> None:
+        html = """
+        <table class="table-striped">
+          <tr>
+            <th>Expediente</th><th>Carátula</th><th>Partes</th><th>Estado</th>
+            <th>Fecha</th><th>Localidad</th><th>Dependencia</th>
+          </tr>
+          <tr>
+            <td>26896/2019</td>
+            <td>CARATULA</td>
+            <td>16</td>
+            <td>PUBLICADO</td>
+            <td>28/05/2026</td>
+            <td>RIO GALLEGOS</td>
+            <td>JUZGADO</td>
+          </tr>
+        </table>
+        """
+
+        filas = parsers.parsear_lista_publica(html)
+
+        assert filas[0]["link_detalle"] is None
+
+
+class TestParsearListaExpedientes:
+    def test_usa_el_detalle_correcto_si_solo_hay_boton(self) -> None:
+        html = """
+        <table class="table-striped">
+          <tr>
+            <th>Expediente</th><th>Carátula</th><th>Partes</th>
+            <th>Estado</th><th>Fecha</th><th>Localidad</th>
+          </tr>
+          <tr>
+            <td><button onclick="ver_detalle.php?id=456">32418/2026</button></td>
+            <td>CARATULA</td>
+            <td>2</td>
+            <td>PUBLICADO</td>
+            <td>28/05/2026</td>
+            <td>RIO GALLEGOS</td>
+          </tr>
+        </table>
+        """
+
+        filas = parsers.parsear_lista_expedientes(html)
+
+        assert filas[0]["link_detalle"] == (
+            f"{constants.DETALLE_EXPEDIENTE_URL}?id=456"
+        )
