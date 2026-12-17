@@ -124,5 +124,23 @@
         </button>
       </div>
     </form>
+
+    <hr />
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="small fw-bold">Documentos Públicos Descargados</span>
+      <button type="button"
+              class="btn btn-sm btn-link p-0"
+              hx-get="{% url 'siped:fragmento_pdfs_publicos' %}"
+              hx-target="#contenedor-lista-pdfs-publicos"
+              hx-swap="innerHTML">Actualizar lista</button>
+    </div>
+
+    <div id="contenedor-lista-pdfs-publicos"
+         tabindex="0"
+         class="border rounded p-2 bg-body-tertiary siped-scroll-sm"
+         hx-get="{% url 'siped:fragmento_pdfs_publicos' %}"
+         hx-trigger="actualizar_listas from:body">
+      {% include 'siped/_fragmento_pdfs_publicos.html' with archivos_pdf=archivos_pdf_publicos %}
+    </div>
   </div>
 </section>

@@ -9,12 +9,14 @@ from unittest.mock import patch
 
 import pytest
 import requests
+from django.core.files.base import ContentFile
 from django.urls import reverse
 
 from foros.siped import scraper_tasks
 from foros.siped import session_manager
 from foros.siped.catalogos.abogados import ABOGADOS
 from foros.siped.forms import BusquedaAvanzadaForm
+from foros.siped.models import DocumentoAdjunto
 from foros.siped.models import Expediente
 from foros.siped.parsers import parsear_opciones_secretarias
 
@@ -794,3 +796,92 @@ class TestDescargaPublicaPuntual:
             username="abogado",
         )
         registrar.assert_called_once_with("abogado", "descarga_publica", "tarea-pub")
+
+    def test_publico_muestra_documentos_descargados_con_opcion_de_descarga(
+        self,
+        cliente,
+        expediente_publico,
+    ) -> None:
+        DocumentoAdjunto.objects.create(
+            expediente=expediente_publico,
+            nombre_original="pub_PUB-2025_consolidado.pdf",
+            es_consolidado=True,
+        )
+
+        contenido = cliente.get(reverse("siped:sincronizar")).content.decode()
+
+        assert 'id="contenedor-lista-pdfs-publicos"' in contenido
+        assert reverse("siped:fragmento_pdfs_publicos") in contenido
+        assert "pub_PUB-2025_consolidado.pdf" in contenido
+        assert (
+            reverse(
+                "siped:descargar_archivo",
+                args=["documentos", "pub_PUB-2025_consolidado.pdf"],
+            )
+            in contenido
+        )
+
+    def test_fragmento_pdfs_publicos_solo_lista_consolidados_publicos(
+        self,
+        cliente,
+        expediente_publico,
+    ) -> None:
+        privado = Expediente.objects.create(
+            usuario_asignado="abogado",
+            numero_expediente="123/2024",
+            caratula="PRIVADO UNO",
+            origen="PRIVADO",
+        )
+        DocumentoAdjunto.objects.create(
+            expediente=expediente_publico,
+            nombre_original="pub_PUB-2025_consolidado.pdf",
+            es_consolidado=True,
+        )
+        DocumentoAdjunto.objects.create(
+            expediente=expediente_publico,
+            nombre_original="suelto.pdf",
+            es_consolidado=False,
+        )
+        DocumentoAdjunto.objects.create(
+            expediente=privado,
+            nombre_original="123-2024_consolidado.pdf",
+            es_consolidado=True,
+        )
+
+        respuesta = cliente.get(reverse("siped:fragmento_pdfs_publicos"))
+        contenido = respuesta.content.decode()
+
+        assert respuesta.status_code == HTTPStatus.OK
+        assert "pub_PUB-2025_consolidado.pdf" in contenido
+        assert reverse(
+            "siped:descargar_archivo",
+            args=["documentos", "pub_PUB-2025_consolidado.pdf"],
+        ) in contenido
+        assert "123-2024_consolidado.pdf" not in contenido
+        assert "suelto.pdf" not in contenido
+
+    def test_descargar_archivo_publico_consolidado(
+        self,
+        cliente,
+        expediente_publico,
+    ) -> None:
+        documento = DocumentoAdjunto(
+            expediente=expediente_publico,
+            nombre_original="pub_PUB-2025_consolidado.pdf",
+            es_consolidado=True,
+        )
+        documento.archivo.save(
+            "pub_PUB-2025_consolidado.pdf",
+            ContentFile(b"%PDF-1.4"),
+        )
+
+        respuesta = cliente.get(
+            reverse(
+                "siped:descargar_archivo",
+                args=["documentos", "pub_PUB-2025_consolidado.pdf"],
+            ),
+        )
+
+        assert respuesta.status_code == HTTPStatus.OK
+        assert respuesta["Content-Disposition"].startswith("attachment;")
+        assert b"".join(respuesta.streaming_content) == b"%PDF-1.4"

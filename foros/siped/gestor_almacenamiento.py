@@ -56,6 +56,17 @@ def listar_documentos_pdf(username: str) -> list[str]:
     return [doc.nombre_original for doc in documentos]
 
 
+def listar_documentos_publicos_pdf(username: str) -> list[str]:
+    """Recupera los PDFs consolidados de expedientes públicos del usuario."""
+    documentos = DocumentoAdjunto.objects.filter(
+        expediente__usuario_asignado=username,
+        expediente__origen__in=["PUBLICO", "BUSQUEDA_AVANZADA"],
+        es_consolidado=True,
+    ).order_by("-fecha_creacion")
+
+    return [documento.nombre_original for documento in documentos]
+
+
 def verificar_existencia_expedientes(username: str) -> bool:
     """
     Verifica si existen expedientes registrados para el usuario en la base de datos.

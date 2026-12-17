@@ -65,6 +65,11 @@ urlpatterns = [
     ),
     path("fragmento/mensajes/", views.fragmento_mensajes, name="fragmento_mensajes"),
     path("fragmento/pdfs/", views.fragmento_pdfs, name="fragmento_pdfs"),
+    path(
+        "fragmento/pdfs_publicos/",
+        views.fragmento_pdfs_publicos,
+        name="fragmento_pdfs_publicos",
+    ),
     path("fragmento/busquedas/", views.fragmento_busquedas, name="fragmento_busquedas"),
     path(
         "fragmento/opciones_busqueda_avanzada/",

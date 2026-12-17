@@ -472,6 +472,9 @@ def sincronizar(request):
     # mediante Celery Beat, que actualiza el estado en SesionSIPED.
     # No realizamos validación remota aquí para evitar latencia de red en cada carga.
     lista_pdf = gestor_almacenamiento.listar_documentos_pdf(usuario)
+    lista_pdf_publicos = gestor_almacenamiento.listar_documentos_publicos_pdf(
+        usuario,
+    )
     lista_busquedas = gestor_almacenamiento.listar_reportes_busqueda(usuario)
 
     # R12: una sola query en lugar de .exists() + .count() por separado
@@ -519,6 +522,7 @@ def sincronizar(request):
     context = {
         "tab_activa": "sincronizacion",
         "archivos_pdf": lista_pdf,
+        "archivos_pdf_publicos": lista_pdf_publicos,
         "existe_maestro": existe_maestro,
         "total_maestro": total_maestro,
         "existe_movimientos": existe_movimientos,
@@ -992,6 +996,17 @@ def fragmento_pdfs(request):
     usuario = request.session.get("siped_username")
     lista_pdf = gestor_almacenamiento.listar_documentos_pdf(usuario)
     return render(request, "siped/_fragmento_pdfs.html", {"archivos_pdf": lista_pdf})
+
+
+@siped_login_required
+def fragmento_pdfs_publicos(request):
+    usuario = request.session.get("siped_username")
+    lista_pdf = gestor_almacenamiento.listar_documentos_publicos_pdf(usuario)
+    return render(
+        request,
+        "siped/_fragmento_pdfs_publicos.html",
+        {"archivos_pdf": lista_pdf},
+    )
 
 
 @siped_login_required
