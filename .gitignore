@@ -283,3 +283,6 @@ foros/media/
 .claude/
 .opencode/
 skills-lock.json
+
+# Planillas locales con datos de clientes
+Causas.xlsx
