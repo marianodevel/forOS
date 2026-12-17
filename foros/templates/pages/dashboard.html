@@ -158,8 +158,8 @@
           </div>
           <div class="widget-footer">
             <span class="f-muted">
-              {% if total_expedientes %}
-                {{ total_expedientes }} causa{{ total_expedientes|pluralize:"s" }}
+              {% if total_causas %}
+                {{ total_causas }} causa{{ total_causas|pluralize:"s" }}
               {% endif %}
             </span>
             <a href="{% url 'core:causa_lista' %}" class="f-link">
